@@ -107,3 +107,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes brush-pop{0%{transform:scale(.88)}45%{transform:scale(1.12);background:#f5d995}100%{transform:scale(1)}}
 @keyframes brush-flash{0%{background:#fff0b3;box-shadow:0 0 12px #e6bd65}100%{box-shadow:none}}
 @media(prefers-reduced-motion:reduce){#extra-board.brush .brush-merged,#extra-board.brush .brush-collected{animation:none}}
+
+#extra-board.brush .brush-spawn-pending{color:transparent}
+.brush-spawn-ghost{pointer-events:none}
