@@ -61,7 +61,7 @@ function renderStationeryUI(){
    const note=document.createElement('p');note.textContent='普通紙張、書封與文件夾仍可免費取得。特殊紙材與裝訂工具待其使用功能完成後上架。';ui.append(note);
  }else if(stationeryCategory==='checkout'){
    daily();
-   row('應急墨水','所有墨水耗盡時，每日免費領取 50 滴萬能墨水。',[{label:s.free?'今日已領取':'免費領取',disabled:s.free||inkTotal()>0,action:()=>{daily();if(s.free||inkTotal()>0)return;s.free=true;inkGrant('universal',50);save();render();stationeryNotice='已領取 50 滴應急墨水。';renderStationeryUI()}}]);
+   row('應急墨水','所有墨水耗盡時，每日免費領取 50 滴萬能墨水。',[{label:s.free?'今日已領取':'免費領取',disabled:s.free||inkTotal()>0,action:()=>{daily();if(s.free||inkTotal()>0)return;if(!inkGrant('universal',50)){stationeryNotice='背包空間不足。';renderStationeryUI();return}s.free=true;save();render();stationeryNotice='已領取 50 滴應急墨水。';renderStationeryUI()}}]);
    const items=stationeryCartItems();
    if(!items.length){const p=document.createElement('p');p.textContent='購物籃是空的。請先到貨架挑選耗材。';ui.append(p)}
    for(const g of items)row(g.name,'每件 '+g.amount+' 滴 · 單價 '+g.price+' 積分 · 共 '+g.quantity+' 件',[{label:'−',action:()=>stationeryChangeCart(g.id,-1)},{label:'＋',disabled:g.quantity>=99,action:()=>stationeryChangeCart(g.id,1)}]);
@@ -69,9 +69,10 @@ function renderStationeryUI(){
    const pay=document.createElement('button');pay.className='wide';pay.textContent='確認結帳';pay.disabled=!items.length||stationeryCartTotal()>s.points;pay.onclick=()=>{
      const cart=stationeryCartItems(),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
      if(!cart.length||total>s.points)return;
+     if(!inkCanCarry(cart.map(g=>[g.ink,g.amount*g.quantity]))){stationeryNotice='背包空間不足，請先整理耗材。';renderStationeryUI();return}
      s.points-=total;
      for(const g of cart)inkGrant(g.ink,g.amount*g.quantity);
-     s.storeCart={};stationeryNotice='結帳完成，耗材已在櫃台拆封並收進庫存。花費 '+total+' 積分。';
+     s.storeCart={};stationeryNotice='結帳完成，耗材已收進背包。花費 '+total+' 積分。';
      save();render();renderStationeryUI();penSfx('collect');
    };ui.append(pay);
  }else{
