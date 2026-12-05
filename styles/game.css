@@ -134,3 +134,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #stationery-ui .store-bottom button{flex:1}
 #stationery-ui .store-ink-stock{font-size:13px;line-height:1.6;border-top:1px dashed #b9ad97;padding-top:10px;margin:4px 0 0}
 @media(max-width:520px){#stationery-ui .store-product{align-items:stretch;flex-direction:column}#stationery-ui .store-actions{justify-content:flex-end}}
+
+#ink-inventory{display:grid;gap:5px;margin:10px 0 14px}#ink-inventory .ink-inventory-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f7f0e0;border:1px solid #e0d5c1;border-radius:7px;padding:8px 11px}#ink-inventory .ink-inventory-row strong{white-space:nowrap;color:#506955}
