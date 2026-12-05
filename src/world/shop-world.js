@@ -15,11 +15,10 @@ const stationeryFurnitureSpecs=[
  {col:1,row:14,cols:4,rows:2,height:2.6,name:'打字機耗材',icon:'⌨',kind:'shelf',category:'typewriter'},
  {col:25,row:14,cols:4,rows:2,height:2.6,name:'紙張及裝訂用品',icon:'▤',kind:'shelf',category:'paper'},
  {col:25,row:26,cols:3,rows:2,height:0.8,name:'自助結帳',icon:'▣',kind:'counter',category:'checkout'},
- {col:15,row:31,cols:2,rows:1,height:3,name:'返回書房',icon:'↩',kind:'portal'}
 ];
 const studyFurniture=[...furniture];
 const stationeryFurniture=stationeryFurnitureSpecs.map(f=>({...f,sizeClass:'fixed',ids:[],x:floor.x+f.col*GRID,y:floor.y+f.row*GRID,w:f.cols*GRID,h:f.rows*GRID}));
-function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.right=floor.x+size*GRID+14;bounds.bottom=floor.y+size*GRID+12}
+function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.right=floor.x+size*GRID+14;bounds.bottom=floor.y+size*GRID+GRID+12}
 function setSpaceRoom(next,restoring=false){
  if(next!=='stationery'&&next!=='study')return;
  if(!restoring&&next===s.room)return;
@@ -32,7 +31,7 @@ function setSpaceRoom(next,restoring=false){
    resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
    furniture.splice(0,furniture.length,...studyFurniture);
  }
- s.room=next;save();if(typeof syncRoomMenu==='function')syncRoomMenu();
+ playerFacing='up';s.room=next;save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
 if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);
 else s.room='study';
