@@ -1,10 +1,11 @@
 const PLAYER_COLLISION={width:2,depth:1};
-function collision(x,y){const hx=PLAYER_COLLISION.width*GRID/2,hy=PLAYER_COLLISION.depth*GRID/2;const eps=1e-7;return x<floor.x+hx-eps||x>floor.x+floor.cols*GRID-hx+eps||y<floor.y+hy-eps||y>floor.y+floor.rows*GRID-hy+eps||furniture.some(f=>x>f.x-hx+eps&&x<f.x+f.w+hx-eps&&y>f.y-hy+eps&&y<f.y+f.h+hy-eps)}
+function exitAligned(x){return Math.abs(x-(floor.x+floor.cols*GRID/2))<=GRID/2+1e-7}
+function collision(x,y){const hx=PLAYER_COLLISION.width*GRID/2,hy=PLAYER_COLLISION.depth*GRID/2;const eps=1e-7;return x<floor.x+hx-eps||x>floor.x+floor.cols*GRID-hx+eps||y<floor.y+hy-eps||y>floor.y+floor.rows*GRID-hy+(exitAligned(x)?GRID:0)+eps||furniture.some(f=>x>f.x-hx+eps&&x<f.x+f.w+hx-eps&&y>f.y-hy+eps&&y<f.y+f.h+hy-eps)}
 if(collision(px,py)){outer:for(let row=0;row<floor.rows;row++)for(let col=0;col<floor.cols;col++){const x=floor.x+(col+1)*GRID,y=floor.y+(row+.5)*GRID;if(!collision(x,y)){px=x;py=y;break outer}}}
 let stepDistance=0,lastBump=-Infinity,gridStep=null,lastTickTime=null;
 function contactFraction(x,y,dx,dy){
 const hx=PLAYER_COLLISION.width*GRID/2,hy=PLAYER_COLLISION.depth*GRID/2;
-const edgesX=[floor.x+hx,floor.x+floor.cols*GRID-hx,...furniture.flatMap(f=>[f.x-hx,f.x+f.w+hx])],edgesY=[floor.y+hy,floor.y+floor.rows*GRID-hy,...furniture.flatMap(f=>[f.y-hy,f.y+f.h+hy])];
+const edgesX=[floor.x+hx,floor.x+floor.cols*GRID-hx,...furniture.flatMap(f=>[f.x-hx,f.x+f.w+hx])],edgesY=[floor.y+hy,floor.y+floor.rows*GRID-hy,floor.y+floor.rows*GRID-hy+GRID,...furniture.flatMap(f=>[f.y-hy,f.y+f.h+hy])];
 const ts=[0,1];for(const [delta,start,edges] of [[dx,x,edgesX],[dy,y,edgesY]])if(Math.abs(delta)>1e-8)for(const edge of edges){const t=(edge-start)/delta;if(t>0&&t<1)ts.push(t)}
 ts.sort((a,b)=>a-b);let best=0;for(let i=1;i<ts.length;i++){const t=ts[i],mid=(ts[i-1]+t)/2;if(collision(x+dx*mid,y+dy*mid)||collision(x+dx*t,y+dy*t))break;best=t}return best}
 function finishGridStep(){if(gridStep){px=gridStep.x;py=gridStep.y;gridStep=null}}
@@ -19,7 +20,7 @@ if(Math.hypot(jx,jy)>.15){const angle=Math.round(Math.atan2(jy,jx)/(Math.PI/4))*
 dx=Math.sign(dx);dy=Math.sign(dy);let budget=144*dt;
 for(let i=0;i<3&&budget>1e-8;i++){
 if(!gridStep){if(!dx&&!dy)break;playerFacing=dy?(dy<0?'up':'down'):(dx<0?'left':'right');if(!(grabHeld?tryFurnitureStep(dx,dy):canGridStep(dx,dy))){if(now-lastBump>=350){movementSound(true);lastBump=now}break}gridStep={x:px+dx*GRID,y:py+dy*GRID}}
-const vx=gridStep.x-px,vy=gridStep.y-py,d=Math.hypot(vx,vy),travel=Math.min(d,budget);if(d>1e-8){px+=vx*travel/d;py+=vy*travel/d;playerMoving=true;walkPhase+=travel*.23/2.4;stepDistance+=travel;if(stepDistance>=GRID*1.5){movementSound(false);stepDistance%=GRID*1.5}}budget-=travel;if(d-travel<1e-7)finishGridStep();else break;
+const vx=gridStep.x-px,vy=gridStep.y-py,d=Math.hypot(vx,vy),travel=Math.min(d,budget);if(d>1e-8){px+=vx*travel/d;py+=vy*travel/d;playerMoving=true;walkPhase+=travel*.23/2.4;stepDistance+=travel;if(stepDistance>=GRID*1.5){movementSound(false);stepDistance%=GRID*1.5}}budget-=travel;if(d-travel<1e-7){finishGridStep();if(s.spaceSigned&&dy>0&&exitAligned(px)&&py>=floor.y+floor.rows*GRID){setSpaceRoom(s.room==='stationery'?'study':'stationery');break}}else break;
 }
 if(!playerMoving&&!dx&&!dy)stepDistance=GRID*1.5;
 near=furniture.map(f=>({f,d:Math.hypot(Math.max(f.x-px,0,px-f.x-f.w),Math.max(f.y-py,0,py-f.y-f.h))})).sort((a,b)=>a.d-b.d).find(a=>a.d<22)?.f||null;$('interact').hidden=!near;$('interact').textContent=near?.icon||'✦'}$('tutorial-hint').hidden=!s.introSeen||!!s.shelfTutorialDone||!!active||folderOpen||keyboardMenu;$('grab-mobile').hidden=!!active||folderOpen||keyboardMenu||(!grabHeld&&!nearPushable());draw();requestAnimationFrame(tick)}
