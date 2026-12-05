@@ -114,3 +114,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .brush-ghost[popover]{inset:auto;margin:0;padding:0;overflow:visible;max-width:none;max-height:none;pointer-events:none;position:fixed}
 .brush-ghost[popover]::backdrop{background:transparent;pointer-events:none}
 #extra-board.brush,#extra-board.brush button{touch-action:none;-webkit-user-select:none;user-select:none}
+
+#notebook{min-height:0;overflow:auto}#notebook-draft{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:8px;background:#fffaf0;color:#493728;border:1px solid #b6a58b;border-radius:6px}#notebook-pages{white-space:pre-wrap;max-height:24dvh;overflow:auto;overflow-wrap:anywhere}#notebook-glyphs{display:flex;flex-wrap:wrap;gap:4px;max-height:18dvh;overflow:auto;margin:6px 0}#notebook-glyphs button{font-size:14px;padding:5px}#notebook-status{font-size:13px;overflow-wrap:anywhere}
