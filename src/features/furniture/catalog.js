@@ -19,9 +19,10 @@ const furnitureCatalog = {
     {id:'lamp-floor-001',name:'立燈',category:'lighting',sizeClass:'medium',footprint:[1,1],height:3,material:null,surface:null,interaction:'light',asset:'src/world/render.js#drawFurniture',renderKey:'燈',status:'integrated',preview:null,price:null},
     {id:'shelf-shop-001',name:'商店貨架',category:'retail',sizeClass:'fixed',footprint:[4,2],height:2.6,material:'wood',surface:null,interaction:'shop',asset:'src/world/render.js#drawFurniture',renderKey:'shelf',variants:[{id:'pens',name:'筆芯與墨水管'},{id:'traditional',name:'墨水瓶與墨條'},{id:'typewriter',name:'打字機耗材'},{id:'paper',name:'紙張及裝訂用品'},{id:'equipment',name:'書寫設備',footprint:[5,2]}],status:'integrated',preview:null,price:null},
     {id:'counter-shop-001',name:'自助結帳櫃台',category:'retail',sizeClass:'fixed',footprint:[3,2],height:0.8,material:null,surface:null,interaction:'checkout',asset:'src/world/render.js#drawFurniture',renderKey:'counter',status:'integrated',preview:null,price:null},
-    {id:'shelf-wall-001',name:'靠牆貨架',category:'retail',status:'planned',asset:null,preview:null,footprint:null,price:null},
-    {id:'shelf-island-001',name:'中央雙面貨架',category:'retail',status:'planned',asset:null,preview:null,footprint:null,price:null},
-    {id:'shelf-toy-001',name:'玩具展示架',category:'retail',status:'planned',asset:null,preview:null,footprint:null,price:null}
+    {id:'shelf-wall-001',name:'靠牆貨架',category:'retail',sizeClass:'fixed',status:'integrated',asset:'src/world/render.js#drawFurniture',renderKey:'shelf',footprint:[8,2],height:2.6,price:null,preview:null},
+    {id:'shelf-island-001',name:'中央雙面貨架',category:'retail',sizeClass:'fixed',status:'integrated',asset:'src/world/render.js#drawFurniture',renderKey:'island',footprint:[5,3],height:1.2,price:null,preview:null},
+    {id:'shelf-toy-001',name:'玩具展示架',category:'retail',sizeClass:'fixed',status:'integrated',asset:'src/world/render.js#drawFurniture',renderKey:'shelf',footprint:[8,2],height:2.6,variants:[{id:'toys',name:'玩具展示架'}],price:null,preview:null},
+    ...[['duck','小鴨玩偶',[2,2],[.5,.5],12],['bear','泰迪熊',[2,3],[1,1],18],['rabbit','兔子玩偶',[3,3],[1,1],24],['train','木製小火車',[3,1],[1,.5],15],['horse','木馬模型',[2,2],[.5,.5],15],['cube','魔術方塊',[1,1],[.5,.5],8]].map(([key,name,bag,footprint,price],toyIndex)=>({id:'toy-'+key+'-001',name,bag,footprint,price,toyIndex,category:'toy',sizeClass:footprint[1]===.5?'micro':'small',height:.75,renderKey:'toy',asset:'src/world/render.js#drawFurniture',status:'integrated',preview:null,interaction:'decoration'}))
   ]
 };
 if(typeof module!=='undefined')module.exports=furnitureCatalog;
