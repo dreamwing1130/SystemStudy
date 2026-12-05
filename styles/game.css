@@ -116,3 +116,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #extra-board.brush,#extra-board.brush button{touch-action:none;-webkit-user-select:none;user-select:none}
 
 #notebook{min-height:0;overflow:auto}#notebook-draft{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:8px;background:#fffaf0;color:#493728;border:1px solid #b6a58b;border-radius:6px}#notebook-pages{white-space:pre-wrap;max-height:24dvh;overflow:auto;overflow-wrap:anywhere}#notebook-glyphs{display:flex;flex-wrap:wrap;gap:4px;max-height:18dvh;overflow:auto;margin:6px 0}#notebook-glyphs button{font-size:14px;padding:5px}#notebook-status{font-size:13px;overflow-wrap:anywhere}
+
+
+/* Beta 0.20.0 — walk-in stationery store and pen choice in notebook */
+#notebook-pen{display:block;width:100%;max-width:340px;margin:5px 0 10px;padding:9px;border:1px solid #b6a58b;background:#fffaf0;color:#493728;border-radius:7px;font:inherit}
+#stationery-ui{display:flex;flex-direction:column;gap:9px;min-width:0;max-width:560px;margin:auto;color:#443e35}
+#stationery-ui h2{font-size:21px;color:#526c5d}
+#stationery-ui .store-balance{padding:9px 12px;margin:0;background:#e7e8d5;border:1px solid #bfccb8;border-radius:7px;font-weight:600}
+#stationery-ui .store-product{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid #d6c5a8;background:#fcf8eb;padding:12px;border-radius:10px}
+#stationery-ui .store-product strong{display:block;margin-bottom:5px}
+#stationery-ui .store-product small{display:block;color:#6f675a;line-height:1.45}
+#stationery-ui .store-actions{display:flex;gap:5px;flex-shrink:0}
+#stationery-ui .store-actions button{min-width:42px;padding:8px 10px;background:#e0e9d9;border-color:#99b19c}
+#stationery-ui .store-total{font-size:19px;font-weight:700;text-align:right;margin:5px 0}
+#stationery-ui .store-notice{margin:0;color:#3d6451;background:#e9f1df;padding:8px 11px;border-radius:7px}
+#stationery-ui .store-bottom{display:flex;gap:8px;flex-wrap:wrap}
+#stationery-ui .store-bottom button{flex:1}
+#stationery-ui .store-ink-stock{font-size:13px;line-height:1.6;border-top:1px dashed #b9ad97;padding-top:10px;margin:4px 0 0}
+@media(max-width:520px){#stationery-ui .store-product{align-items:stretch;flex-direction:column}#stationery-ui .store-actions{justify-content:flex-end}}
+
+#ink-inventory{display:grid;gap:5px;margin:10px 0 14px}#ink-inventory .ink-inventory-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f7f0e0;border:1px solid #e0d5c1;border-radius:7px;padding:8px 11px}#ink-inventory .ink-inventory-row strong{white-space:nowrap;color:#506955}

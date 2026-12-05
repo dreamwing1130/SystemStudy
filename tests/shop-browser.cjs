@@ -1,0 +1,65 @@
+/* Optional browser smoke test. Requires playwright and Chromium installed.
+   Run node tests/shop-browser.cjs from repo root. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {spawn}=require('node:child_process');
+const {chromium}=require('playwright');
+const ROOT=path.join(__dirname,'..');
+const ART=path.join(ROOT,'artifacts');
+fs.mkdirSync(ART,{recursive:true});
+const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{cwd:ROOT,stdio:'ignore'});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+(async()=>{
+ let browser;
+ try{
+   let ready=false;
+   for(let i=0;i<40;i++){try{const r=await fetch('http://127.0.0.1:8765/index.html');if(r.ok){ready=true;break}}catch{}await sleep(250)}
+   assert.ok(ready,'Local HTTP server did not start');
+   browser=await chromium.launch({headless:true});
+   const page=await browser.newPage({viewport:{width:900,height:650},deviceScaleFactor:1});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+   await page.evaluate(()=>{
+     localStorage.setItem('system-beta-01',JSON.stringify({
+       points:50,ink:83,total:0,inv:{},unlocked:[0],pos:[1,0,0],selected:0,
+       day:'',bought:[0,0,0],free:false,systemName:'商店驗收系統',spaceSigned:true,introSeen:true
+     }));
+   });
+   await page.reload({waitUntil:'load'});
+   await page.waitForTimeout(500);
+   assert.deepEqual(await page.evaluate(()=>[s.inks.universal,s.points,s.room]),[83,50,'study']);
+   assert.ok(await page.locator('#notebook-pen').count());
+   assert.ok(await page.locator('#ink-inventory').count());
+   // Start just outside the new study door; exercise the existing keyboard interaction.
+   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+2*GRID});
+   await page.waitForTimeout(230);
+   await page.keyboard.press('Enter');
+   await page.waitForTimeout(230);
+   assert.equal(await page.evaluate(()=>s.room),'stationery','The study door did not enter the stationery shop');
+   await page.screenshot({path:path.join(ART,'stationery-room.png')});
+   // Walk to a shelf and interact via the keyboard, then use the real basket UI.
+   await page.evaluate(()=>{px=floor.x+6*GRID;py=floor.y+3*GRID});
+   await page.waitForTimeout(230);
+   await page.keyboard.press('Enter');
+   await page.locator('#stationery-ui').waitFor();
+   assert.ok((await page.locator('#stationery-ui').innerText()).includes('原子筆替芯'));
+   await page.locator('#stationery-ui .store-actions button').first().click();
+   assert.equal(await page.evaluate(()=>s.storeCart['refill-ballpoint']),1);
+   await page.getByRole('button',{name:'查看購物籃／結帳'}).click();
+   await page.getByRole('button',{name:'確認結帳'}).click();
+   assert.deepEqual(await page.evaluate(()=>[s.inks.ballpoint,s.inks.universal,s.points]),[50,83,44]);
+   await page.screenshot({path:path.join(ART,'stationery-checkout.png')});
+   await page.getByRole('button',{name:'返回店內'}).click();
+   await page.waitForTimeout(220);
+   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14*GRID});
+   await page.waitForTimeout(230);
+   await page.keyboard.press('Enter');
+   await page.waitForTimeout(230);
+   assert.equal(await page.evaluate(()=>s.room),'study','The store exit did not return to the study');
+   assert.equal(await page.evaluate(()=>s.inks.ballpoint),50);
+   assert.deepEqual(errors,[],'Uncaught browser errors');
+   console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
+ }finally{if(browser)await browser.close();server.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});

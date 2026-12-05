@@ -1,0 +1,29 @@
+name: Stationery browser acceptance
+on:
+  push:
+    branches:
+      - feature/stationery-shop-six-inks-0200
+  workflow_dispatch:
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test-only browser
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Exercise actual shop UI in Chromium
+        run: node tests/shop-browser.cjs
+      - name: Retain screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stationery-browser-captures
+          path: artifacts/*.png
+          if-no-files-found: ignore
