@@ -9,25 +9,27 @@ const stationeryCatalog=[
  {id:'refill-typewriter',name:'打字機色帶',description:'雙軸墨水色帶，一組 50 滴。',ink:'typewriter',amount:50,price:6,category:'typewriter'}
 ];
 const stationeryFurnitureSpecs=[
+ {col:1,row:23,cols:5,rows:2,height:2.6,name:'書寫設備',icon:'✒',kind:'shelf',category:'equipment'},
  {col:1,row:2,cols:4,rows:2,height:2.6,name:'筆芯與墨水管',icon:'✒',kind:'shelf',category:'pens'},
- {col:11,row:2,cols:4,rows:2,height:2.6,name:'墨水瓶與墨條',icon:'◈',kind:'shelf',category:'traditional'},
- {col:1,row:7,cols:4,rows:2,height:2.6,name:'打字機耗材',icon:'⌨',kind:'shelf',category:'typewriter'},
- {col:11,row:7,cols:4,rows:2,height:2.6,name:'紙張及裝訂用品',icon:'▤',kind:'shelf',category:'paper'},
- {col:11,row:12,cols:3,rows:2,height:0.8,name:'自助結帳',icon:'▣',kind:'counter',category:'checkout'},
- {col:7,row:15,cols:2,rows:1,height:3,name:'返回書房',icon:'↩',kind:'portal'}
+ {col:25,row:2,cols:4,rows:2,height:2.6,name:'墨水瓶與墨條',icon:'◈',kind:'shelf',category:'traditional'},
+ {col:1,row:14,cols:4,rows:2,height:2.6,name:'打字機耗材',icon:'⌨',kind:'shelf',category:'typewriter'},
+ {col:25,row:14,cols:4,rows:2,height:2.6,name:'紙張及裝訂用品',icon:'▤',kind:'shelf',category:'paper'},
+ {col:25,row:26,cols:3,rows:2,height:0.8,name:'自助結帳',icon:'▣',kind:'counter',category:'checkout'},
+ {col:15,row:31,cols:2,rows:1,height:3,name:'返回書房',icon:'↩',kind:'portal'}
 ];
 const studyFurniture=[...furniture];
 const stationeryFurniture=stationeryFurnitureSpecs.map(f=>({...f,sizeClass:'fixed',ids:[],x:floor.x+f.col*GRID,y:floor.y+f.row*GRID,w:f.cols*GRID,h:f.rows*GRID}));
+function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.right=floor.x+size*GRID+14;bounds.bottom=floor.y+size*GRID+12}
 function setSpaceRoom(next,restoring=false){
  if(next!=='stationery'&&next!=='study')return;
  if(!restoring&&next===s.room)return;
  finishGridStep();keys.clear();jx=jy=0;pointer=null;near=null;
  if(next==='stationery'){
    if(!s.spaceSigned){$('status').textContent='請先簽署虛擬空間協議。';return}
-   px=floor.x+8*GRID;py=floor.y+13*GRID;
+   resizeSpaceRoom(32);px=floor.x+16*GRID;py=floor.y+29*GRID;
    furniture.splice(0,furniture.length,...stationeryFurniture);
  }else{
-   px=floor.x+8*GRID;py=floor.y+13*GRID;
+   resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
    furniture.splice(0,furniture.length,...studyFurniture);
  }
  s.room=next;save();if(typeof syncRoomMenu==='function')syncRoomMenu();
@@ -45,7 +47,7 @@ function stationeryChangeCart(id,delta){
 let stationeryCategory='checkout',stationeryNotice='';
 function renderStationeryUI(){
  const ui=$('stationery-ui');if(!ui)return;ui.replaceChildren();
- const head=document.createElement('h2');head.textContent=stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':'文具貨架';ui.append(head);
+ const head=document.createElement('h2');head.textContent=stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
  const balance=document.createElement('p');balance.className='store-balance';balance.textContent='持有 '+s.points+' 積分 · 購物籃 '+stationeryCartItems().reduce((n,g)=>n+g.quantity,0)+' 件';ui.append(balance);
  function row(title,info,actions){
    const r=document.createElement('div');r.className='store-product';
@@ -54,7 +56,9 @@ function renderStationeryUI(){
    for(const spec of actions){const b=document.createElement('button');b.type='button';b.textContent=spec.label;b.disabled=!!spec.disabled;b.onclick=spec.action;a.append(b)}
    r.append(a);ui.append(r);
  }
- if(stationeryCategory==='paper'){
+ if(stationeryCategory==='equipment'){
+   for(const name of ['原子筆','鋼筆','羽毛筆','毛筆','打字機'])row(name,'設備展示；新設備規格及售價待確認。',[{label:'尚未開售',disabled:true}]);
+ }else if(stationeryCategory==='paper'){
    const note=document.createElement('p');note.textContent='普通紙張、書封與文件夾仍可免費取得。特殊紙材與裝訂工具待其使用功能完成後上架。';ui.append(note);
  }else if(stationeryCategory==='checkout'){
    daily();
