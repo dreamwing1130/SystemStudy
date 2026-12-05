@@ -33,7 +33,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.ok(await page.locator('#notebook-pen').count());
    assert.ok(await page.locator('#ink-inventory').count());
    // Start just outside the new study door; exercise the existing keyboard interaction.
-   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+2*GRID});
+   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14*GRID});
    await page.waitForTimeout(230);
    await page.keyboard.press('Enter');
    await page.waitForTimeout(230);
