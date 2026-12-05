@@ -33,10 +33,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.ok(await page.locator('#notebook-pen').count());
    assert.ok(await page.locator('#ink-inventory').count());
    // Start just outside the new study door; exercise the existing keyboard interaction.
-   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14*GRID});
+   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
    await page.waitForTimeout(230);
-   await page.keyboard.press('Enter');
-   await page.waitForTimeout(230);
+   await page.keyboard.down('ArrowDown');await page.waitForTimeout(500);await page.keyboard.up('ArrowDown');
    assert.equal(await page.evaluate(()=>s.room),'stationery','The study door did not enter the stationery shop');
    await page.screenshot({path:path.join(ART,'stationery-room.png')});
    // Walk to a shelf and interact via the keyboard, then use the real basket UI.
@@ -53,10 +52,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.screenshot({path:path.join(ART,'stationery-checkout.png')});
    await page.getByRole('button',{name:'返回店內'}).click();
    await page.waitForTimeout(220);
-   await page.evaluate(()=>{px=floor.x+16*GRID;py=floor.y+30*GRID});
+   await page.evaluate(()=>{px=floor.x+16*GRID;py=floor.y+30.5*GRID});
    await page.waitForTimeout(230);
-   await page.keyboard.press('Enter');
-   await page.waitForTimeout(230);
+   await page.keyboard.down('ArrowDown');await page.waitForTimeout(500);await page.keyboard.up('ArrowDown');
    assert.equal(await page.evaluate(()=>s.room),'study','The store exit did not return to the study');
    assert.equal(await page.evaluate(()=>s.inks.ballpoint),50);
    assert.deepEqual(errors,[],'Uncaught browser errors');
