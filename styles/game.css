@@ -110,3 +110,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 #extra-board.brush .brush-spawn-pending{color:transparent}
 .brush-spawn-ghost{pointer-events:none}
+
+.brush-ghost[popover]{inset:auto;margin:0;padding:0;overflow:visible;max-width:none;max-height:none;pointer-events:none;position:fixed}
+.brush-ghost[popover]::backdrop{background:transparent;pointer-events:none}
+#extra-board.brush,#extra-board.brush button{touch-action:none;-webkit-user-select:none;user-select:none}
