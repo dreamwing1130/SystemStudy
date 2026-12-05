@@ -28,7 +28,7 @@ Assets: `assets/furniture/`, `assets/grocery/`, `assets/social/`. Existing comic
 - `core/state.js`: `s.inks` per-tool balances, `inkAvailable`, `inkTake`, `inkSpend`, `inkGrant`, `inkRefundSources`. Legacy `s.ink` is migrated once to `universal` without resetting other save fields.
 - `world/furniture.js`: fixed study entrance; does not allow pushing the doorway.
 - `world/shop-world.js`: swaps the active furniture array without destroying saved study furniture; sells five dedicated supplies from category shelves, keeps checkout cart in `s.storeCart`. Shop uses the existing Canvas grid, controls and dialog.
-- `gameplay/economy-books.js`: universal ink ordering and emergency supply remain at the study desk. Notebook selects one pen and consumes its ink plus universal fallback. Existing daily notebook reward limit remains unchanged.
+- `gameplay/economy-books.js`: universal ink is not sold; emergency supply is available at the stationery checkout. Notebook selects one pen and consumes its ink plus universal fallback. Existing daily notebook reward limit remains unchanged.
 - `tests/ink-shop-smoke.cjs`: Node-only migration, refund, scene-change and asset wiring checks. Run `node tests/ink-shop-smoke.cjs` from the repository root, plus `node --check` for each source script.
 
 Dedicated stationery price of 6 points per 50 units is an **unapproved balance placeholder** for this playable build. Paper, special covers, tools and heavy-item carrying are display-only/not implemented. The current shop puts checked-out supplies immediately in inventory; physical carrying/packaging will require a later item system. Do not describe static/CI checks as player device or Pages deployment acceptance.
