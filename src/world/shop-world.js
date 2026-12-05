@@ -30,7 +30,7 @@ function setSpaceRoom(next,restoring=false){
    px=floor.x+8*GRID;py=floor.y+3*GRID;
    furniture.splice(0,furniture.length,...studyFurniture);
  }
- s.room=next;save();syncRoomMenu();
+ s.room=next;save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
 if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);
 else s.room='study';
