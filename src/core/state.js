@@ -26,7 +26,21 @@ function inkSpend(type,count){return inkTake(type,count)!==null}
 function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(count)||count<1)return false;s.inks[type]+=count;refreshInkUI();return true}
 function inkRefundSources(sources){for(const k of sources){if(INK_TYPES.includes(k))s.inks[k]++}refreshInkUI()}
 function inkSummary(){return '萬能 '+s.inks.universal+' / 總 '+inkTotal()}
-function refreshInkUI(){const el=$('ink'),menu=$('menu-ink');if(el)el.textContent=inkSummary();if(menu)menu.textContent=inkSummary()}
+function refreshInkUI(){
+ const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');
+ if(el)el.textContent=inkSummary();
+ if(menu)menu.textContent=inkSummary();
+ if(inventory){
+   inventory.replaceChildren();
+   const labels={ballpoint:'原子筆替芯',fountain:'鋼筆墨水管',quill:'羽毛筆玻璃墨水瓶',brush:'毛筆墨條',typewriter:'打字機色帶',universal:'萬能墨水'};
+   for(const type of INK_TYPES){
+     const line=document.createElement('div');line.className='ink-inventory-row';
+     const name=document.createElement('span');name.textContent=labels[type];
+     const count=document.createElement('strong');count.textContent=s.inks[type]+' 滴';
+     line.append(name,count);inventory.append(line);
+   }
+ }
+}
 
 const migratedInv={};for(const [c,n] of Object.entries(s.inv||{})){let k=normalizeGlyphs(c);migratedInv[k]=(migratedInv[k]||0)+n}s.inv=migratedInv;s.invOrder=s.invOrder||Object.fromEntries(Object.keys(s.inv).map((c,i)=>[c,i+1]));s.invSeq=Math.max(s.invSeq||0,0,...Object.values(s.invOrder));
 if(s.penStates?.ballpoint?.board)for(const card of s.penStates.ballpoint.board)if(card)card.c=normalizeGlyphs(card.c);
