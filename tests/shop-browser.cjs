@@ -53,7 +53,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.screenshot({path:path.join(ART,'stationery-checkout.png')});
    await page.getByRole('button',{name:'返回店內'}).click();
    await page.waitForTimeout(220);
-   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14*GRID});
+   await page.evaluate(()=>{px=floor.x+16*GRID;py=floor.y+30*GRID});
    await page.waitForTimeout(230);
    await page.keyboard.press('Enter');
    await page.waitForTimeout(230);
