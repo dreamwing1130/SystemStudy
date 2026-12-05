@@ -8,13 +8,27 @@ const stationeryCatalog=[
  {id:'refill-brush',name:'毛筆墨條',description:'刻紋長條墨，一條 50 滴。',ink:'brush',amount:50,price:6,category:'traditional'},
  {id:'refill-typewriter',name:'打字機色帶',description:'雙軸墨水色帶，一組 50 滴。',ink:'typewriter',amount:50,price:6,category:'typewriter'}
 ];
+const toyProducts=[
+{id:'toy-duck-001',name:'小鴨玩偶',bag:[2,2],price:12},
+{id:'toy-bear-001',name:'泰迪熊',bag:[2,3],price:18},
+{id:'toy-rabbit-001',name:'兔子玩偶',bag:[3,3],price:24},
+{id:'toy-train-001',name:'木製小火車',bag:[3,1],price:15},
+{id:'toy-horse-001',name:'木馬模型',bag:[2,2],price:15},
+{id:'toy-cube-001',name:'魔術方塊',bag:[1,1],price:8}
+].map(g=>({...g,category:'toys',description:'實體玩具 · 背包 '+g.bag.join('×')+' 格'}));
+stationeryCatalog.push(...toyProducts);
+function planStorePurchase(cart){const items=[...s.inkItems,...s.ownedFurniture].map(q=>({...q}));const toys=[];for(const g of [...cart.filter(g=>g.ink),...cart.filter(g=>!g.ink)]){for(let i=0;i<g.quantity;i++){const q={location:'bag',bag:g.bag||[1,2]};if(!inkPlace(items,q))return null;items.push(q);if(!g.ink)toys.push({...q,catalogId:g.id,name:g.name})}}return toys}
 const stationeryFurnitureSpecs=[
- {col:1,row:23,cols:5,rows:2,height:2.6,name:'書寫設備',icon:'✒',kind:'shelf',category:'equipment'},
- {col:1,row:2,cols:4,rows:2,height:2.6,name:'筆芯與墨水管',icon:'✒',kind:'shelf',category:'pens'},
- {col:25,row:2,cols:4,rows:2,height:2.6,name:'墨水瓶與墨條',icon:'◈',kind:'shelf',category:'traditional'},
- {col:1,row:14,cols:4,rows:2,height:2.6,name:'打字機耗材',icon:'⌨',kind:'shelf',category:'typewriter'},
- {col:25,row:14,cols:4,rows:2,height:2.6,name:'紙張及裝訂用品',icon:'▤',kind:'shelf',category:'paper'},
- {col:25,row:26,cols:3,rows:2,height:0.8,name:'自助結帳',icon:'▣',kind:'counter',category:'checkout'},
+ {col:1,row:1,cols:8,rows:2,height:2.6,name:'紙張及裝訂用品',kind:'shelf',category:'paper'},
+ {col:12,row:1,cols:8,rows:2,height:2.6,name:'書寫設備',kind:'shelf',category:'equipment'},
+ {col:23,row:1,cols:8,rows:2,height:2.6,name:'玩具展示架',kind:'shelf',category:'toys'},
+ {col:1,row:9,cols:3,rows:6,height:2.6,name:'筆芯與墨水管',kind:'shelf',category:'pens'},
+ {col:28,row:9,cols:3,rows:6,height:2.6,name:'墨水瓶與墨條',kind:'shelf',category:'traditional'},
+ {col:8,row:8,cols:5,rows:3,height:1.2,name:'筆芯陳列',kind:'island',category:'pens'},
+ {col:19,row:8,cols:5,rows:3,height:1.2,name:'墨水陳列',kind:'island',category:'traditional'},
+ {col:8,row:17,cols:5,rows:3,height:1.2,name:'色帶陳列',kind:'island',category:'typewriter'},
+ {col:19,row:17,cols:5,rows:3,height:1.2,name:'玩具陳列',kind:'island',category:'toys'},
+ {col:25,row:26,cols:5,rows:2,height:0.8,name:'自助結帳',kind:'counter',category:'checkout'}
 ];
 const studyFurniture=[...furniture];
 const stationeryFurniture=stationeryFurnitureSpecs.map(f=>({...f,sizeClass:'fixed',ids:[],x:floor.x+f.col*GRID,y:floor.y+f.row*GRID,w:f.cols*GRID,h:f.rows*GRID}));
@@ -46,7 +60,7 @@ function stationeryChangeCart(id,delta){
 let stationeryCategory='checkout',stationeryNotice='';
 function renderStationeryUI(){
  const ui=$('stationery-ui');if(!ui)return;ui.replaceChildren();
- const head=document.createElement('h2');head.textContent=stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
+ const head=document.createElement('h2');head.textContent=stationeryCategory==='toys'?'玩具與玩偶':stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
  const balance=document.createElement('p');balance.className='store-balance';balance.textContent='持有 '+s.points+' 積分 · 購物籃 '+stationeryCartItems().reduce((n,g)=>n+g.quantity,0)+' 件';ui.append(balance);
  function row(title,info,actions){
    const r=document.createElement('div');r.className='store-product';
@@ -64,15 +78,17 @@ function renderStationeryUI(){
    row('應急墨水','所有墨水耗盡時，每日免費領取 50 滴萬能墨水。',[{label:s.free?'今日已領取':'免費領取',disabled:s.free||inkTotal()>0,action:()=>{daily();if(s.free||inkTotal()>0)return;if(!inkGrant('universal',50)){stationeryNotice='背包空間不足。';renderStationeryUI();return}s.free=true;save();render();stationeryNotice='已領取 50 滴應急墨水。';renderStationeryUI()}}]);
    const items=stationeryCartItems();
    if(!items.length){const p=document.createElement('p');p.textContent='購物籃是空的。請先到貨架挑選耗材。';ui.append(p)}
-   for(const g of items)row(g.name,'每件 '+g.amount+' 滴 · 單價 '+g.price+' 積分 · 共 '+g.quantity+' 件',[{label:'−',action:()=>stationeryChangeCart(g.id,-1)},{label:'＋',disabled:g.quantity>=99,action:()=>stationeryChangeCart(g.id,1)}]);
+   for(const g of items)row(g.name,(g.ink?'每件 '+g.amount+' 滴':g.description)+' · 單價 '+g.price+' 積分 · 共 '+g.quantity+' 件',[{label:'−',action:()=>stationeryChangeCart(g.id,-1)},{label:'＋',disabled:g.quantity>=99,action:()=>stationeryChangeCart(g.id,1)}]);
    const sum=document.createElement('p');sum.className='store-total';sum.textContent='應付 '+stationeryCartTotal()+' 積分';ui.append(sum);
    const pay=document.createElement('button');pay.className='wide';pay.textContent='確認結帳';pay.disabled=!items.length||stationeryCartTotal()>s.points;pay.onclick=()=>{
      const cart=stationeryCartItems(),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
      if(!cart.length||total>s.points)return;
-     if(!inkCanCarry(cart.map(g=>[g.ink,g.amount*g.quantity]))){stationeryNotice='背包空間不足，請先整理耗材。';renderStationeryUI();return}
+     const planned=planStorePurchase(cart);if(!planned){stationeryNotice='背包空間不足，請先整理耗材。';renderStationeryUI();return}
      s.points-=total;
-     for(const g of cart)inkGrant(g.ink,g.amount*g.quantity);
-     s.storeCart={};stationeryNotice='結帳完成，耗材已收進背包。花費 '+total+' 積分。';
+     for(const g of cart)if(g.ink)inkGrant(g.ink,g.amount*g.quantity);
+     for(const q of planned){if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))throw Error('purchase placement mismatch');q.id='toy-'+(++s.inkSerial);s.ownedFurniture.push(q);if(!Array.isArray(s.furnitureHistory))s.furnitureHistory=[];if(!s.furnitureHistory.includes(q.catalogId))s.furnitureHistory.push(q.catalogId)}
+     refreshInkUI();
+     s.storeCart={};stationeryNotice='結帳完成，商品已收進背包。花費 '+total+' 積分。';
      save();render();renderStationeryUI();penSfx('collect');
    };ui.append(pay);
  }else{
