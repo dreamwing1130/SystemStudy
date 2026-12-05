@@ -42,7 +42,7 @@ const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,c
 vm.runInContext(read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog};',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,5);
-w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,7);assert.equal(world.floor.cols,32);
+w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,6);assert.equal(world.floor.cols,32);
 worldState.storeCart['refill-brush']=2;
 assert.equal(w.stationeryCartTotal(),12);
 w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furniture.length,1);assert.equal(world.floor.cols,16);
@@ -50,7 +50,7 @@ assert.equal(furniture[0].name,'書櫃');
 const html=read('index.html');
 assert.match(html,/id="notebook-pen"/);
 assert.match(html,/id="ink-inventory"/);
-assert.match(html,/Beta 0\.20\.2/);
+assert.match(html,/Beta 0\.20\.3/);
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
 assert.ok(scripts.includes('src/world/shop-world.js'));
 for(const p of scripts)assert.ok(fs.existsSync(path.join(root,p)),p);
