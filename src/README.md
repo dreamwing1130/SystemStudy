@@ -10,6 +10,7 @@ Classic scripts load synchronously in index.html in the original execution order
 - `core/settings-audio.js`
 - `world/room-state.js`
 - `world/furniture.js`
+- `world/assets.js` — cached raster assets, tiled drawing and procedural fallback.
 - `world/render.js`
 - `world/movement.js`
 - `world/shop-world.js` — stationery shop scene, shelf catalog, basket and checkout

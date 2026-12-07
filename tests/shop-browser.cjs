@@ -32,6 +32,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.deepEqual(await page.evaluate(()=>[s.inks.universal,s.points,s.room]),[83,50,'study']);
    assert.ok(await page.locator('#notebook-pen').count());
    assert.ok(await page.locator('#ink-inventory').count());
+   await page.waitForFunction(()=>roomAssets.load('floor-wood-001').status==='ready');
+   console.log('Floor source dimensions:',await page.evaluate(()=>{const i=roomAssets.load('floor-wood-001').image;return [i.naturalWidth,i.naturalHeight]}));
+   await page.screenshot({path:path.join(ART,'study-floor.png')});
    // Start just outside the new study door; exercise the existing keyboard interaction.
    await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
    await page.waitForTimeout(230);
