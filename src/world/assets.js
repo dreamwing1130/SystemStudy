@@ -1,7 +1,7 @@
 // Floor tile registry: one logical cell per draw, with legacy atlas fallback.
 const roomAssets=(()=>{
  const pixelsPerTile=128;
- const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:[1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png'),tiles:[4,4]})});
+ const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png',... [1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png')],tiles:[4,4]})});
  const cache=new Map();
  function imageRecord(path,valid){
    const record={status:'loading',image:null};
