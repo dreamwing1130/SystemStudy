@@ -1,4 +1,4 @@
-// Floor tile registry: one full image per 4x4 logical cells.
+// Floor tile registry: one full image per 6x6 logical cells.
 const roomAssets=(()=>{
  const pixelsPerTile=128;
  const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png',... [1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png')],tiles:[4,4]})});
@@ -8,7 +8,7 @@ const roomAssets=(()=>{
    try{const image=new Image();record.image=image;
      image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=path+'?v=0.21.14';
+     image.src=path+'?v=0.21.15';
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
@@ -25,7 +25,7 @@ const roomAssets=(()=>{
    const spec=specs[id],record=load(id);
    if(!spec||record?.status!=='ready'||w<=0||h<=0||grid<=0)return false;
    const variants=record.variants.filter(v=>v.status==='ready');
-   const step=4*grid;
+   const step=6*grid;
    ctx.save();
    try{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
      for(let row=0;row<Math.ceil(h/step);row++)for(let col=0;col<Math.ceil(w/step);col++){
