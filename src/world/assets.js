@@ -8,7 +8,7 @@ const roomAssets=(()=>{
    try{const image=new Image();record.image=image;
      image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=path+'?v=0.21.19';
+     image.src=path+'?v=0.21.20';
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
@@ -38,4 +38,4 @@ const roomAssets=(()=>{
  }
  return {specs,load,tile,pixelsPerTile};
 })();
-roomAssets.load('floor-checker-001');
+roomAssets.load('floor-wood-001');

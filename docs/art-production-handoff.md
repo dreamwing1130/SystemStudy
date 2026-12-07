@@ -67,3 +67,6 @@
 
 ## Beta 0.21.19 地板分類
 黑白棋盤地板獨立為 floor-checker-001，書房暫用此款；暖木地板新圖上傳 assets/furniture/floor-wood-001/tile01.png。兩款皆4×4，未設定售價或換裝介面。
+
+## Beta 0.21.20 暖木地板
+新 tile01.png（blob 157ee8e668a4eabcc110fd392eb717468a067a25）登錄圖鑑並設為書房預設；棋盤地板獨立保留。4×4貼圖不變。
