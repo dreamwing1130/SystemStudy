@@ -48,6 +48,7 @@ const stationeryFurnitureSpecs=[
  {col:19,row:8,cols:5,rows:3,height:1.2,name:'墨水陳列',kind:'island',category:'traditional'},
  {col:8,row:17,cols:5,rows:3,height:1.2,name:'色帶陳列',kind:'island',category:'typewriter'},
  {col:19,row:17,cols:5,rows:3,height:1.2,name:'玩具陳列',kind:'island',category:'toys'},
+ {col:19,row:26,cols:3,rows:2,height:2,name:'紙箱收納架',kind:'boxRack',category:'box-rack'},
  {col:25,row:26,cols:5,rows:2,height:0.8,name:'自助結帳',kind:'counter',category:'checkout'}
 ];
 const studyFurniture=[...furniture];
@@ -80,7 +81,7 @@ function stationeryChangeCart(id,delta){
 let stationeryCategory='checkout',stationeryNotice='';
 function renderStationeryUI(){
  const ui=$('stationery-ui');if(!ui)return;ui.replaceChildren();
- const head=document.createElement('h2');head.textContent=stationeryCategory==='toys'?'玩具與玩偶':stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
+ const head=document.createElement('h2');head.textContent=stationeryCategory==='box-rack'?'紙箱收納架':stationeryCategory==='toys'?'玩具與玩偶':stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
  const balance=document.createElement('p');balance.className='store-balance';balance.textContent='持有 '+s.points+' 積分 · 購物籃 '+stationeryCartItems().reduce((n,g)=>n+g.quantity,0)+' 件';ui.append(balance);
  function row(title,info,actions){
    const r=document.createElement('div');r.className='store-product';
@@ -89,7 +90,16 @@ function renderStationeryUI(){
    for(const spec of actions){const b=document.createElement('button');b.type='button';b.textContent=spec.label;b.disabled=!!spec.disabled;b.onclick=spec.action;a.append(b)}
    r.append(a);ui.append(r);
  }
- if(stationeryCategory==='equipment'){
+ if(stationeryCategory==='box-rack'){
+   const note=document.createElement('p');note.textContent='免費存取空的折疊紙箱，無容量及期限限制。';ui.append(note);
+   for(const [size,label] of [['normal','普通紙箱'],['large','大型紙箱']]){
+     const count=s.boxRack[size]||0;
+     row(label,'架上 '+count+' 件',[{label:'取回一個',disabled:!count,action:()=>{stationeryNotice=boxInventory.withdraw(s,size)?'已收入背包。':'背包空間不足。';save();refreshInkUI();renderStationeryUI()}}]);
+   }
+   for(const q of s.ownedFurniture.filter(i=>i.kind==='box'&&i.location==='bag'&&i.folded&&!i.items.length)){
+     row(q.name,'可免費存入',[{label:'存入',action:()=>{stationeryNotice=boxInventory.deposit(s,q.id)?'已存入紙箱收納架。':'無法存入。';save();refreshInkUI();renderStationeryUI()}}]);
+   }
+ }else if(stationeryCategory==='equipment'){
    for(const name of ['原子筆','鋼筆','羽毛筆','毛筆','打字機'])row(name,'設備展示；新設備規格及售價待確認。',[{label:'尚未開售',disabled:true}]);
  }else if(stationeryCategory==='paper'){
    const note=document.createElement('p');note.textContent='普通紙張、書封與文件夾仍可免費取得。特殊紙材與裝訂工具待其使用功能完成後上架。';ui.append(note);

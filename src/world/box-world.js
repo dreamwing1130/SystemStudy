@@ -15,7 +15,7 @@ const boxWorld=(()=>{
    const rect={x:floor.x+col*GRID,y:floor.y+row*GRID,w:w*GRID,h:h*GRID};
    if(Math.abs(rect.x+rect.w/2-px)>3*GRID||Math.abs(rect.y+rect.h/2-py)>3*GRID)return false;
    const actor={x:px-GRID,y:py-GRID/2,w:2*GRID,h:GRID};
-   return !furnitureGeometry.overlap(rect,actor)&&!furniture.some(f=>furnitureGeometry.overlap(rect,f));
+   return (q.folded||!furnitureGeometry.overlap(rect,actor))&&!furniture.some(f=>furnitureGeometry.overlap(rect,f)&&!(q.folded&&f.kind==='box'&&f.folded));
  }
  function place(id,col,row){const q=s.ownedFurniture.find(i=>i.id===id&&i.kind==='box'&&i.location==='bag');if(!q||!valid(q,col,row))return false;Object.assign(q,{location:'floor',room:'study',col,row});delete q.x;delete q.y;sync();save();return true}
  function pickup(id){const q=s.ownedFurniture.find(i=>i.id===id&&i.kind==='box'&&i.location==='floor'&&i.room===s.room);if(!q)return false;const pos=storageRules.firstFit(boxInventory.bag(s),q);if(!pos)return false;Object.assign(q,pos,{location:'bag'});delete q.room;delete q.col;delete q.row;sync();save();return true}

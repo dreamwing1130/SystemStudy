@@ -53,12 +53,27 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.locator('#furniture-catalog-close').click();
    await page.waitForFunction(()=>!active);
    await page.evaluate(()=>roomMenu(false));
+   // Test-only grant: production acquisition remains tied to future furniture delivery.
+   await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+8.5*GRID;boxInventory.grant(s,'normal');const q=s.ownedFurniture.find(i=>i.kind==='box');if(!boxInventory.fold(s,q.id)||!boxWorld.place(q.id,8,6))throw Error('box placement failed');});
+   assert.equal(await page.evaluate(()=>furniture.filter(f=>f.kind==='box').length),1);
+   await page.screenshot({path:path.join(ART,'study-box.png')});
+   await page.evaluate(()=>{const q=s.ownedFurniture.find(i=>i.kind==='box');if(!boxWorld.pickup(q.id)||!boxInventory.fold(s,q.id))throw Error('box pickup failed');save()});
+   assert.equal(await page.evaluate(()=>furniture.filter(f=>f.kind==='box').length),0);
    // Start just outside the new study door; exercise the existing keyboard interaction.
    await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
    await page.waitForTimeout(230);
    await page.keyboard.down('ArrowDown');await page.waitForTimeout(500);await page.keyboard.up('ArrowDown');
    assert.equal(await page.evaluate(()=>s.room),'stationery','The study door did not enter the stationery shop');
    await page.screenshot({path:path.join(ART,'stationery-room.png')});
+   await page.evaluate(()=>{px=floor.x+20*GRID;py=floor.y+29*GRID});
+   await page.waitForTimeout(230);await page.keyboard.press('Enter');
+   await page.locator('#stationery-ui').waitFor();
+   await page.getByRole('button',{name:'存入',exact:true}).click();
+   assert.equal(await page.evaluate(()=>s.boxRack.normal),1);
+   await page.getByRole('button',{name:'取回一個',exact:true}).first().click();
+   assert.equal(await page.evaluate(()=>s.boxRack.normal),0);
+   await page.getByRole('button',{name:'返回店內'}).click();
+   await page.waitForFunction(()=>!active);
    // Walk to a shelf and interact via the keyboard, then use the real basket UI.
    await page.evaluate(()=>{px=floor.x+5*GRID;py=floor.y+11*GRID});
    await page.waitForTimeout(230);
