@@ -44,7 +44,7 @@ const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,c
 vm.runInContext(catalogSrc+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,11);
-w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,10);assert.equal(world.floor.cols,32);
+w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,11);assert.ok(furniture.some(f=>f.kind==='boxRack'));assert.equal(world.floor.cols,32);
 worldState.storeCart['refill-brush']=2;
 assert.equal(w.stationeryCartTotal(),12);
 w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furniture.length,1);assert.equal(world.floor.cols,16);
@@ -101,6 +101,15 @@ assert.equal(oriented.containers[0].width,3);assert.equal(oriented.containers[0]
 assert.equal(JSON.stringify(geom.rotateMatrix(fixture.space.collision,4)),JSON.stringify(fixture.space.collision));
 assert.equal(JSON.stringify(geom.rotateMatrix(fixture.space.collision,-1)),'[[false],[true]]');
 assert.equal(JSON.stringify(geom.rotateRect({x:.5,y:0,width:1,depth:.5},2,1,4)),JSON.stringify({x:.5,y:0,width:1,depth:.5}));
+const table={x:0,y:0,w:33,h:22,height:.6875,space:{clearances:[{x:1,y:0,width:1,depth:2,height:.5}],surfaces:[{id:'top',x:0,y:0,width:3,depth:2,z:.6875,step:.5}]}};
+const low={x:11,y:16.5,w:11,h:5.5,height:.12,kind:'box',folded:true},tall={...low,height:.8};
+assert.equal(geom.floorBlocks(table,low,11),false);assert.equal(geom.floorBlocks(table,tall,11),true);
+assert.equal(geom.floorBlocks(table,{...low,x:0},11),true);
+assert.equal(geom.renderQueue([table,low],11)[0],low);
+assert.equal(geom.surfacePosition(table,'top',{x:.5,y:.5,width:1,depth:.5,height:.75},11).elevation,.6875);
+assert.equal(geom.surfacePosition(table,'top',{x:2.5,y:0,width:1,depth:.5,height:.75},11),null);
+assert.equal(geom.surfacePosition(table,'top',{x:.25,y:0,width:1,depth:.5,height:.75},11),null);
+require('./container-rules.cjs');
 const html=read('index.html');
 assert.match(html,/id="notebook-pen"/);
 assert.match(html,/id="ink-inventory"/);
