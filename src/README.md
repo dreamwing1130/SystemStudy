@@ -9,7 +9,7 @@ Classic scripts load synchronously in index.html in the original execution order
 - `gameplay/economy-books.js`
 - `core/settings-audio.js`
 - `world/room-state.js`
-- `world/furniture-geometry.js` — independent actor and placement mask geometry; actor collision integrated, placement remains conservative.
+- `world/furniture-geometry.js` — independent actor and placement mask geometry; actor collision integrated, placement remains conservative; clockwise orientation transforms masks, surfaces and room-space container anchors.
 - `world/furniture.js`
 - `world/assets.js` — cached raster assets, tiled drawing and procedural fallback.
 - `world/render.js`
