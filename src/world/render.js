@@ -2,7 +2,7 @@ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function block(x,y,w,h,z,top,front){rect(x,y-z,w,h,top);rect(x,y+h-z,w,z,front);rect(x+w-5,y-z,5,h,'#0002')}
 // Art grid is independent of placement and collision. Local coordinates are 1/16 tile.
 const ART_UNIT=GRID/16;
-function drawFurniture(f){ctx.save();ctx.translate(f.x,f.y);ctx.scale(ART_UNIT,ART_UNIT);const w=f.cols*16,d=f.rows*16,z=f.height*16,base=d;
+function drawFurniture(f,ctx=canvas.getContext('2d')){ctx.save();ctx.translate(f.x,f.y);ctx.scale(ART_UNIT,ART_UNIT);const w=f.cols*16,d=f.rows*16,z=f.height*16,base=d;
 function rr(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function line(x,y,x2,y2,c,width=1){ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
