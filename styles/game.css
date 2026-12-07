@@ -136,3 +136,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:520px){#stationery-ui .store-product{align-items:stretch;flex-direction:column}#stationery-ui .store-actions{justify-content:flex-end}}
 
 #ink-inventory{display:grid;gap:5px;margin:10px 0 14px}#ink-inventory .ink-inventory-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f7f0e0;border:1px solid #e0d5c1;border-radius:7px;padding:8px 11px}#ink-inventory .ink-inventory-row strong{white-space:nowrap;color:#506955}
+
+/* Native-resolution loading overlay, independent of canvas scaling. */
+#room-loading{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#171512;color:#e5d9b8;font:500 16px/1.5 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none}
+#room-loading[hidden]{display:none!important}
+.room-loading-track{width:min(65%,240px);height:6px;border-radius:6px;background:#51483a;overflow:hidden}
+.room-loading-track i{display:block;width:30%;height:100%;border-radius:6px;background:#d9b581;animation:room-loading-slide 1.4s ease-in-out infinite}
+@keyframes room-loading-slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}
+@media(prefers-reduced-motion:reduce){.room-loading-track i{animation:none;transform:translateX(116%)}}

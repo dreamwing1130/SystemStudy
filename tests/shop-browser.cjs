@@ -33,6 +33,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.ok(await page.locator('#notebook-pen').count());
    assert.ok(await page.locator('#ink-inventory').count());
    await page.waitForFunction(()=>roomAssets.load('floor-wood-001').status!=='loading');
+   await page.locator('#room-loading').waitFor({state:'hidden'});
    const floorInfo=await page.evaluate(()=>{const r=roomAssets.load('floor-wood-001');return {status:r.status,legacy:r.legacy.status,dimensions:[r.legacy.image?.naturalWidth||0,r.legacy.image?.naturalHeight||0],variants:r.variants.map(v=>({status:v.status,dimensions:[v.image.naturalWidth,v.image.naturalHeight],src:v.image.src}))}});
    console.log('Floor asset diagnostics:',JSON.stringify(floorInfo));
    assert.equal(floorInfo.status,'ready','Actual floor asset failed to load');
