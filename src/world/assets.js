@@ -8,7 +8,7 @@ const roomAssets=(()=>{
    try{const image=new Image();record.image=image;
      image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=path+'?v=0.21.17';
+     image.src=path+'?v=0.21.18';
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
