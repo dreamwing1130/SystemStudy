@@ -16,9 +16,9 @@ const roomAssets=(()=>{
  function load(id){
    if(cache.has(id))return cache.get(id);
    const spec=specs[id];if(!spec)return null;
-   const legacy=imageRecord(spec.path,i=>i.naturalWidth>0&&i.naturalWidth===i.naturalHeight&&i.naturalWidth%4===0);
-   const variants=spec.variants.map(path=>imageRecord(path,i=>i.naturalWidth===pixelsPerTile&&i.naturalHeight===pixelsPerTile));
-   const record={legacy,variants,get status(){return variants.some(v=>v.status==='loading')?'loading':variants.some(v=>v.status==='ready')?'ready':legacy.status}};
+   const legacy=imageRecord(spec.path,i=>i.naturalWidth>0&&i.naturalHeight>0);
+   const variants=spec.variants.map(path=>imageRecord(path,i=>i.naturalWidth>0&&i.naturalHeight>0));
+   const record={legacy,variants,get status(){return variants.some(v=>v.status==='ready')||legacy.status==='ready'?'ready':variants.some(v=>v.status==='loading')?'loading':legacy.status}};
    cache.set(id,record);return record;
  }
  function tile(ctx,id,x,y,w,h,grid){

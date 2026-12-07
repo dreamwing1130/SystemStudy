@@ -32,8 +32,11 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.deepEqual(await page.evaluate(()=>[s.inks.universal,s.points,s.room]),[83,50,'study']);
    assert.ok(await page.locator('#notebook-pen').count());
    assert.ok(await page.locator('#ink-inventory').count());
-   await page.waitForFunction(()=>roomAssets.load('floor-wood-001').status==='ready');
-   console.log('Floor source dimensions:',await page.evaluate(()=>{const i=roomAssets.load('floor-wood-001').image;return [i.naturalWidth,i.naturalHeight]}));
+   await page.waitForFunction(()=>roomAssets.load('floor-wood-001').status!=='loading');
+   const floorInfo=await page.evaluate(()=>{const r=roomAssets.load('floor-wood-001');return {status:r.status,legacy:r.legacy.status,dimensions:[r.legacy.image.naturalWidth,r.legacy.image.naturalHeight],variants:r.variants.map(v=>v.status)}});
+   console.log('Floor asset diagnostics:',JSON.stringify(floorInfo));
+   assert.equal(floorInfo.status,'ready','Actual floor asset failed to load');
+   assert.equal(await page.evaluate(()=>{let count=0;const mock={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(){count++}};return roomAssets.tile(mock,'floor-wood-001',0,0,176,176,11)?count:0}),256);
    await page.screenshot({path:path.join(ART,'study-floor.png')});
    // Start just outside the new study door; exercise the existing keyboard interaction.
    await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
