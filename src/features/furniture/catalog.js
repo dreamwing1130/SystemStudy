@@ -14,6 +14,7 @@ const furnitureCatalog = {
   schemaVersion: 2,
   artReference: 'src/world/render.js#drawFurniture',
   entries: [
+    {id:'floor-checker-001',name:'黑白棋盤地板',category:'floor',sizeClass:'floor',footprint:[4,4],height:0,asset:'assets/furniture/floor-checker-001/tile01.png',status:'integrated',preview:'assets/furniture/floor-checker-001/tile01.png',price:null},
     {id:'desk-writing-001',name:'書寫檯',category:'desk',sizeClass:'medium',footprint:[3,2],height:0.6875,material:'wood',surface:{step:0.5,implemented:false},interaction:'writing',asset:'src/world/render.js#drawFurniture',renderKey:'書寫檯',status:'integrated',preview:null,price:null},
     {id:'bookshelf-001',name:'書櫃',category:'storage',sizeClass:'medium',footprint:[3,1],height:4,material:'wood',surface:null,interaction:'books',asset:'src/world/render.js#drawFurniture',renderKey:'書櫃',status:'integrated',preview:null,price:null},
     {id:'lamp-floor-001',name:'立燈',category:'lighting',sizeClass:'medium',footprint:[1,1],height:3,material:null,surface:null,interaction:'light',asset:'src/world/render.js#drawFurniture',renderKey:'燈',status:'integrated',preview:null,price:null},

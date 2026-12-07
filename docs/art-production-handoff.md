@@ -64,3 +64,6 @@
 
 ## Beta 0.21.18 地板素材更新
 採用新版 tile01.png（blob c223160903fcd144445e6aa75c5e3e32d08e2a39），更新快取版本，維持4×4完整貼圖。
+
+## Beta 0.21.19 地板分類
+黑白棋盤地板獨立為 floor-checker-001，書房暫用此款；暖木地板新圖上傳 assets/furniture/floor-wood-001/tile01.png。兩款皆4×4，未設定售價或換裝介面。
