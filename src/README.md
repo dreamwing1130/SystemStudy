@@ -16,11 +16,12 @@ Classic scripts load synchronously in index.html in the original execution order
 - `ui/dialogs.js`
 - `ui/controls.js`
 
-Loaded feature entry point (after controls):
+Loaded shared feature data (before core/state.js):
 - `src/features/furniture/catalog.js` — schema V2 catalog and preview; world collision integration pending.
 
+- `src/features/furniture/stack-rules.js` — shared backpack placement rules.
+
 Future feature entry points (not loaded yet):
-- `src/features/furniture/stack-rules.js`
 - `src/features/grocery/catalog.js`
 - `src/features/social/service.js`
 

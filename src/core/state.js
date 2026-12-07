@@ -13,7 +13,7 @@ delete s.ink;
 // Transitional physical inventory: legacy overflow remains accessible until moved.
 const inkLabels={ballpoint:'原子筆替芯',fountain:'鋼筆墨水管',quill:'羽毛筆墨水瓶',brush:'毛筆墨條',typewriter:'打字機色帶',universal:'萬能墨水'};
 function inkNew(type,amount,location='bag'){return {id:'ink-'+(++s.inkSerial),type,amount,location,bag:[1,2]}}
-function inkPlace(items,item){const [w,h]=item.bag;for(let y=0;y<=10-h;y++)for(let x=0;x<=10-w;x++){if(!items.some(q=>q.location==='bag'&&x<q.x+q.bag[0]&&x+w>q.x&&y<q.y+q.bag[1]&&y+h>q.y)){item.x=x;item.y=y;item.location='bag';return true}}return false}
+function inkPlace(items,item){const container=storageRules.backpack();container.items=items.filter(q=>q.location==='bag'&&q!==item);const pos=storageRules.firstFit(container,item);if(!pos)return false;Object.assign(item,pos,{location:'bag'});return true}
 if(!Array.isArray(s.inkItems)){s.inkItems=[];s.inkSerial=0;for(const type of INK_TYPES){let n=s.inks[type];while(n>0){const item=inkNew(type,Math.min(50,n));if(s.inkItems.filter(q=>q.type===type&&q.location==='desk').length<10)item.location='desk';else if(!inkPlace(s.inkItems,item))item.location='legacy';s.inkItems.push(item);n-=item.amount}}}
 function inkSync(){for(const type of INK_TYPES)s.inks[type]=s.inkItems.filter(q=>q.type===type).reduce((n,q)=>n+q.amount,0)}
 inkSync();

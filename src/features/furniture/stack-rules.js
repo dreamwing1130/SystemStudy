@@ -4,7 +4,7 @@ const storageRules=(()=>{
  function count(n){if(!Number.isSafeInteger(n)||n<1)throw new RangeError('invalid quantity');return n}
  function bottleTier(n){count(n);const t=tiers.filter(t=>t.min<=n).pop();return {...t,floor:[...t.floor],bag:t.bag&&[...t.bag]}}
  function splitBottle(n){count(n);if(n===1)return null;const moved=Math.floor(n/2),remaining=n-moved;return {remaining:{quantity:remaining,...bottleTier(remaining)},moved:{quantity:moved,...bottleTier(moved)}}}
- function fits(container,item,x,y,ignoreId){const [w,h]=item.bag||[];return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&x>=0&&y>=0&&x+w<=container.width&&y+h<=container.height&&!container.items.some(q=>q.id!==ignoreId&&x<q.x+q.bag[0]&&x+w>q.x&&y<q.y+q.bag[1]&&y+h>q.y)}
+ function fits(container,item,x,y,ignoreId){const [w,h]=item.bag||[];return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&x>=0&&y>=0&&x+w<=container.width&&y+h<=container.height&&!container.items.some(q=>(ignoreId===undefined||q.id!==ignoreId)&&x<q.x+q.bag[0]&&x+w>q.x&&y<q.y+q.bag[1]&&y+h>q.y)}
  function firstFit(container,item){for(let y=0;y<container.height;y++)for(let x=0;x<container.width;x++)if(fits(container,item,x,y))return {x,y};return null}
  function backpack(){return {width:10,height:10,items:[]}}
  const inkTypes=['ballpoint','fountain','quill','brush','typewriter','universal'];

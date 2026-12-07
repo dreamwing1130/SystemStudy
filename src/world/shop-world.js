@@ -8,14 +8,7 @@ const stationeryCatalog=[
  {id:'refill-brush',name:'毛筆墨條',description:'刻紋長條墨，一條 50 滴。',ink:'brush',amount:50,price:6,category:'traditional'},
  {id:'refill-typewriter',name:'打字機色帶',description:'雙軸墨水色帶，一組 50 滴。',ink:'typewriter',amount:50,price:6,category:'typewriter'}
 ];
-const toyProducts=[
-{id:'toy-duck-001',name:'小鴨玩偶',bag:[2,2],price:12},
-{id:'toy-bear-001',name:'泰迪熊',bag:[2,3],price:18},
-{id:'toy-rabbit-001',name:'兔子玩偶',bag:[3,3],price:24},
-{id:'toy-train-001',name:'木製小火車',bag:[3,1],price:15},
-{id:'toy-horse-001',name:'木馬模型',bag:[2,2],price:15},
-{id:'toy-cube-001',name:'魔術方塊',bag:[1,1],price:8}
-].map(g=>({...g,category:'toys',description:'實體玩具 · 背包 '+g.bag.join('×')+' 格'}));
+const toyProducts=furnitureCatalog.entries.filter(g=>g.category==='toy').map(g=>({id:g.id,name:g.name,bag:[...g.bag],price:g.price,category:'toys',description:'實體玩具 · 背包 '+g.bag.join('×')+' 格'}));
 stationeryCatalog.push(...toyProducts);
 // Plan all placements before changing points, inventory or serials.
 function planStorePurchase(cart){
