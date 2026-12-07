@@ -41,6 +41,14 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    console.log('Single tile:',JSON.stringify(single));assert.equal(single.status,'ready','Uploaded single tile must load');
    assert.equal(await page.evaluate(()=>{let count=0;const mock={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(){count++}};return roomAssets.tile(mock,'floor-wood-001',0,0,176,176,11)?count:0}),16);
    await page.screenshot({path:path.join(ART,'study-floor.png')});
+   await page.evaluate(()=>roomMenu(true));
+   await page.getByRole('button',{name:'家具圖鑑',exact:true}).click();
+   await page.locator('#furniture-catalog-filter').selectOption('floor');
+   assert.equal(await page.locator('#furniture-catalog-items article').count(),2);
+   await page.waitForFunction(()=>[...document.querySelectorAll('#furniture-catalog-items img')].length===2&&[...document.querySelectorAll('#furniture-catalog-items img')].every(i=>i.complete&&i.naturalWidth>0));
+   await page.locator('#furniture-catalog-close').click();
+   await page.waitForFunction(()=>!active);
+   await page.evaluate(()=>roomMenu(false));
    // Start just outside the new study door; exercise the existing keyboard interaction.
    await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
    await page.waitForTimeout(230);
