@@ -93,6 +93,18 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.keyboard.down('ArrowDown');await page.waitForTimeout(500);await page.keyboard.up('ArrowDown');
    assert.equal(await page.evaluate(()=>s.room),'study','The store exit did not return to the study');
    assert.equal(await page.evaluate(()=>s.inks.ballpoint),50);
+   // Two test-only owned toys: use normal placement/return operations, preserve shop prices.
+   await page.evaluate(()=>{const desk=furniture.find(f=>f.catalogId==='desk-writing-001');for(let i=0;i<2;i++){const q={id:'surface-test-'+i,catalogId:'toy-cube-001',name:'魔術方塊',location:'bag',bag:[1,1]};if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))throw Error('test bag full');s.ownedFurniture.push(q)}px=desk.x+desk.w/2;py=desk.y+desk.h+GRID/2;});
+   await page.waitForTimeout(230);await page.keyboard.press('Enter');
+   await page.locator('#desk-surface-ui summary').click();
+   await page.getByRole('button',{name:'桌面格 1,1',exact:true}).click();
+   await page.getByRole('button',{name:'桌面格 1,1',exact:true}).click();
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.filter(q=>q.location==='surface').length),2);
+   assert.equal(await page.evaluate(()=>{const desk=furniture.find(f=>f.catalogId==='desk-writing-001');const x=surfaceWorld.projections(desk)[0].x;return surfaceWorld.projections({...desk,x:desk.x+GRID})[0].x-x}),11);
+   await page.getByRole('button',{name:/取回 魔術方塊/}).first().click();
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.filter(q=>q.location==='surface').length),1);
+   await page.reload({waitUntil:'load'});
+   assert.equal(await page.evaluate(()=>{const desk=furniture.find(f=>f.catalogId==='desk-writing-001');return surfaceWorld.projections(desk).length}),1);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
