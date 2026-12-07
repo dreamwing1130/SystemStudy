@@ -1,4 +1,4 @@
-// Floor tile registry: one logical cell per draw, with legacy atlas fallback.
+// Floor tile registry: one full image per 4x4 logical cells.
 const roomAssets=(()=>{
  const pixelsPerTile=128;
  const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png',... [1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png')],tiles:[4,4]})});
@@ -8,7 +8,7 @@ const roomAssets=(()=>{
    try{const image=new Image();record.image=image;
      image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=path;
+     image.src=path+'?v=0.21.14';
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
@@ -18,19 +18,20 @@ const roomAssets=(()=>{
    const spec=specs[id];if(!spec)return null;
    const legacy=imageRecord(spec.path,i=>i.naturalWidth>0&&i.naturalHeight>0);
    const variants=spec.variants.map(path=>imageRecord(path,i=>i.naturalWidth>0&&i.naturalHeight>0));
-   const record={legacy,variants,get status(){return variants.some(v=>v.status==='ready')||legacy.status==='ready'?'ready':variants.some(v=>v.status==='loading')?'loading':legacy.status}};
+   const record={legacy,variants,get status(){return variants[0].status==='loading'?'loading':variants.some(v=>v.status==='ready')?'ready':variants.some(v=>v.status==='loading')?'loading':legacy.status}};
    cache.set(id,record);return record;
  }
  function tile(ctx,id,x,y,w,h,grid){
    const spec=specs[id],record=load(id);
    if(!spec||record?.status!=='ready'||w<=0||h<=0||grid<=0)return false;
    const variants=record.variants.filter(v=>v.status==='ready');
+   const step=4*grid;
    ctx.save();
    try{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-     for(let row=0;row<Math.ceil(h/grid);row++)for(let col=0;col<Math.ceil(w/grid);col++){
-       const dx=x+col*grid,dy=y+row*grid;
-       if(variants.length){const n=((Math.imul(col+1,73856093)^Math.imul(row+1,19349663))>>>0)%variants.length;ctx.drawImage(variants[n].image,dx,dy,grid,grid);}
-       else{const image=record.legacy.image,sw=image.naturalWidth/spec.tiles[0],sh=image.naturalHeight/spec.tiles[1];ctx.drawImage(image,col%spec.tiles[0]*sw,row%spec.tiles[1]*sh,sw,sh,dx,dy,grid,grid);}
+     for(let row=0;row<Math.ceil(h/step);row++)for(let col=0;col<Math.ceil(w/step);col++){
+       const dx=x+col*step,dy=y+row*step;
+       if(variants.length){const n=((Math.imul(col+1,73856093)^Math.imul(row+1,19349663))>>>0)%variants.length;ctx.drawImage(variants[n].image,dx,dy,step,step);}
+       else{ctx.drawImage(record.legacy.image,dx,dy,step,step);}
      }
      return true;
    }catch{return false}finally{ctx.restore()}
