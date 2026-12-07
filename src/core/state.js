@@ -18,6 +18,7 @@ if(!Array.isArray(s.inkItems)){s.inkItems=[];s.inkSerial=0;for(const type of INK
 function inkSync(){for(const type of INK_TYPES)s.inks[type]=s.inkItems.filter(q=>q.type===type).reduce((n,q)=>n+q.amount,0)}
 inkSync();
 if(!Array.isArray(s.ownedFurniture))s.ownedFurniture=[];
+if(typeof boxInventory!=='undefined')boxInventory.init(s);
 function inkCanCarry(grants){const items=[...s.inkItems,...s.ownedFurniture].map(q=>({...q}));for(const [type,n] of grants){for(let left=n;left>0;left-=50){const item={type,amount:Math.min(50,left),location:'bag',bag:[1,2]};if(!inkPlace(items,item))return false;items.push(item)}}return true}
 function inkTransfer(id,to){const item=s.inkItems.find(q=>q.id===id);if(!item||item.location===to)return false;if(to==='desk'){if(s.inkItems.filter(q=>q.location==='desk'&&q.type===item.type).length>=10)return false;item.location='desk';delete item.x;delete item.y}else if(to==='bag'){if(!inkPlace([...s.inkItems,...s.ownedFurniture],item))return false}else return false;save();refreshInkUI();return true}
 
@@ -38,6 +39,7 @@ function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(co
 function inkRefundSources(sources){for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=s.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q=inkNew(k,0);if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))q.location='legacy';s.inkItems.push(q);if(s.emptyInkPending?.[k]>0)s.emptyInkPending[k]--}q.amount++}inkSync();refreshInkUI()}
 function inkSummary(){return '萬能 '+s.inks.universal+' / 總 '+inkTotal()}
 function refreshInkUI(){
+ if(typeof refreshBoxUI==='function')refreshBoxUI();
  const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');
  if(el)el.textContent=inkSummary();
  if(menu)menu.textContent=inkSummary();
