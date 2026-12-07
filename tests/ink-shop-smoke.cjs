@@ -78,6 +78,7 @@ assert.equal(assets.pixelsPerTile,128);
 const draws=[];const ctx={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(...args){draws.push(args)}};
 assert.equal(assets.tile(ctx,'floor-wood-001',0,0,176,176,11),false);
 record.variants.forEach(v=>v.image.onerror());
+assert.equal(record.status,'loading');
 record.legacy.image.naturalWidth=record.legacy.image.naturalHeight=512;record.legacy.image.onload();
 assert.equal(assets.tile(ctx,'floor-wood-001',0,0,176,176,11),true);
 assert.equal(draws.length,16);assert.equal(draws[0].length,5);assert.equal(draws[0][3],44);assert.equal(draws[1][1],44);

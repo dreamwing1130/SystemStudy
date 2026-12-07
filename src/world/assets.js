@@ -1,14 +1,16 @@
 // Floor tile registry: one full image per 4x4 logical cells.
 const roomAssets=(()=>{
  const pixelsPerTile=128;
- const specs=Object.freeze({'floor-checker-001':Object.freeze({path:'assets/furniture/floor-checker-001/tile01.png',variants:['assets/furniture/floor-checker-001/tile01.png'],tiles:[4,4]}),'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png',... [1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png')],tiles:[4,4]})});
- const cache=new Map();
+ const specs=Object.freeze({'floor-checker-001':Object.freeze({path:'assets/furniture/floor-checker-001/tile01.png',variants:['assets/furniture/floor-checker-001/tile01.png'],tiles:[4,4]}),'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png'],tiles:[4,4]})});
+ const cache=new Map(),images=new Map();
+ const url=path=>path+'?v=0.21.20';
  function imageRecord(path,valid){
-   const record={status:'loading',image:null};
+   if(images.has(path))return images.get(path);
+   const record={status:'loading',image:null};images.set(path,record);
    try{const image=new Image();record.image=image;
      image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=path+'?v=0.21.20';
+     image.src=url(path);
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
@@ -16,9 +18,11 @@ const roomAssets=(()=>{
  function load(id){
    if(cache.has(id))return cache.get(id);
    const spec=specs[id];if(!spec)return null;
-   const legacy=imageRecord(spec.path,i=>i.naturalWidth>0&&i.naturalHeight>0);
-   const variants=spec.variants.map(path=>imageRecord(path,i=>i.naturalWidth>0&&i.naturalHeight>0));
-   const record={legacy,variants,get status(){return variants[0].status==='loading'?'loading':variants.some(v=>v.status==='ready')?'ready':variants.some(v=>v.status==='loading')?'loading':legacy.status}};
+   const valid=i=>i.naturalWidth>0&&i.naturalHeight>0;
+   const variants=spec.variants.map(path=>imageRecord(path,valid));
+   let fallback=null;const legacy={get status(){return fallback?.status||'idle'},get image(){return fallback?.image||null}};
+   function ensureFallback(){if(!fallback)fallback=imageRecord(spec.path,valid);return fallback.status}
+   const record={legacy,variants,get status(){return variants[0].status==='loading'?'loading':variants.some(v=>v.status==='ready')?'ready':variants.some(v=>v.status==='loading')?'loading':ensureFallback()}};
    cache.set(id,record);return record;
  }
  function tile(ctx,id,x,y,w,h,grid){
@@ -36,6 +40,6 @@ const roomAssets=(()=>{
      return true;
    }catch{return false}finally{ctx.restore()}
  }
- return {specs,load,tile,pixelsPerTile};
+ return {specs,load,tile,pixelsPerTile,url};
 })();
 roomAssets.load('floor-wood-001');
