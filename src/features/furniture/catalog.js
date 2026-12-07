@@ -11,7 +11,7 @@
  * null means unconfirmed, not zero. No prices or new mechanics are authorized by this registry.
  */
 const furnitureCatalog = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   artReference: 'src/world/render.js#drawFurniture',
   entries: [
     {id:'desk-writing-001',name:'書寫檯',category:'desk',sizeClass:'medium',footprint:[3,2],height:0.6875,material:'wood',surface:{step:0.5,implemented:false},interaction:'writing',asset:'src/world/render.js#drawFurniture',renderKey:'書寫檯',status:'integrated',preview:null,price:null},
@@ -25,4 +25,27 @@ const furnitureCatalog = {
     ...[['duck','小鴨玩偶',[2,2],[.5,.5],12],['bear','泰迪熊',[2,3],[1,1],18],['rabbit','兔子玩偶',[3,3],[1,1],24],['train','木製小火車',[3,1],[1,.5],15],['horse','木馬模型',[2,2],[.5,.5],15],['cube','魔術方塊',[1,1],[.5,.5],8]].map(([key,name,bag,footprint,price],toyIndex)=>({id:'toy-'+key+'-001',name,bag,footprint,price,toyIndex,category:'toy',sizeClass:footprint[1]===.5?'micro':'small',height:.75,renderKey:'toy',asset:'src/world/render.js#drawFurniture',status:'integrated',preview:null,interaction:'decoration'}))
   ]
 };
+// Canonical placement classes; legacy category remains a functional tag.
+const furnitureClasses=Object.freeze(['large','medium','small','micro','door','wallDecor','floorDecor','wall','floor']);
+function furnitureSpace(entry){
+ const [w,d]=entry.footprint;
+ const step=entry.sizeClass==='micro'?0.5:1;
+ const cols=Math.ceil(w/step),rows=Math.ceil(d/step);
+ const matrix=v=>Array.from({length:rows},()=>Array(cols).fill(v));
+ const placementClass=entry.sizeClass==='fixed'?'large':entry.sizeClass;
+ const passable=['micro','floorDecor','floor'].includes(placementClass);
+ return {placementClass,fixed:entry.sizeClass==='fixed',width:w,depth:d,height:entry.height,step,cover:matrix(passable),collision:matrix(!passable),surfaces:[],containers:[],facing:['front','right','back','left'],art:{base:true,foreground:false},status:'provisional'};
+}
+function rotateFurnitureMatrix(matrix,turns=1){
+ let out=matrix.map(row=>row.slice());
+ for(let i=0;i<((turns%4)+4)%4;i++)out=out[0].map((_,x)=>out.map(row=>row[x]).reverse());
+ return out;
+}
+for(const entry of furnitureCatalog.entries)entry.space=furnitureSpace(entry);
+const deskSpec=furnitureCatalog.entries.find(e=>e.id==='desk-writing-001').space;
+deskSpec.cover=[[false,true,false],[false,true,false]];
+deskSpec.surfaces=[{id:'top',x:0,y:0,width:3,depth:2,z:deskSpec.height,step:0.5}];
+deskSpec.art.foreground=true;
+furnitureCatalog.classes=furnitureClasses;
+furnitureCatalog.rotateMatrix=rotateFurnitureMatrix;
 if(typeof module!=='undefined')module.exports=furnitureCatalog;
