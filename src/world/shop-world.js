@@ -17,7 +17,34 @@ const toyProducts=[
 {id:'toy-cube-001',name:'魔術方塊',bag:[1,1],price:8}
 ].map(g=>({...g,category:'toys',description:'實體玩具 · 背包 '+g.bag.join('×')+' 格'}));
 stationeryCatalog.push(...toyProducts);
-function planStorePurchase(cart){const items=[...s.inkItems,...s.ownedFurniture].map(q=>({...q}));const toys=[];for(const g of [...cart.filter(g=>g.ink),...cart.filter(g=>!g.ink)]){for(let i=0;i<g.quantity;i++){const q={location:'bag',bag:g.bag||[1,2]};if(!inkPlace(items,q))return null;items.push(q);if(!g.ink)toys.push({...q,catalogId:g.id,name:g.name})}}return toys}
+// Plan all placements before changing points, inventory or serials.
+function planStorePurchase(cart){
+ const items=[...s.inkItems,...s.ownedFurniture].map(q=>({...q})), grants=[];
+ for(const g of [...cart.filter(g=>g.ink),...cart.filter(g=>!g.ink)]){
+   for(let i=0;i<g.quantity;i++){
+     const q=g.ink?{type:g.ink,amount:g.amount,location:'bag',bag:[1,2]}:{location:'bag',bag:g.bag,catalogId:g.id,name:g.name};
+     if(!inkPlace(items,q))return null;
+     items.push(q);grants.push(q);
+   }
+ }
+ return grants;
+}
+function commitStorePurchase(){
+ const cart=stationeryCartItems(),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
+ if(!cart.length||total>s.points)return {ok:false,reason:'balance'};
+ const planned=planStorePurchase(cart);
+ if(!planned)return {ok:false,reason:'space'};
+ let serial=s.inkSerial;
+ const inks=[...s.inkItems],toys=[...s.ownedFurniture],history=[...new Set(Array.isArray(s.furnitureHistory)?s.furnitureHistory:[])];
+ for(const q of planned){
+   if(q.type)inks.push({...q,id:'ink-'+(++serial)});
+   else {toys.push({...q,id:'toy-'+(++serial)});if(!history.includes(q.catalogId))history.push(q.catalogId)}
+ }
+ Object.assign(s,{inkItems:inks,ownedFurniture:toys,furnitureHistory:history,inkSerial:serial,points:s.points-total,storeCart:{}});
+ inkSync();save();
+ return {ok:true,total};
+}
+
 const stationeryFurnitureSpecs=[
  {col:1,row:1,cols:8,rows:2,height:2.6,name:'紙張及裝訂用品',kind:'shelf',category:'paper'},
  {col:12,row:1,cols:8,rows:2,height:2.6,name:'書寫設備',kind:'shelf',category:'equipment'},
@@ -81,15 +108,11 @@ function renderStationeryUI(){
    for(const g of items)row(g.name,(g.ink?'每件 '+g.amount+' 滴':g.description)+' · 單價 '+g.price+' 積分 · 共 '+g.quantity+' 件',[{label:'−',action:()=>stationeryChangeCart(g.id,-1)},{label:'＋',disabled:g.quantity>=99,action:()=>stationeryChangeCart(g.id,1)}]);
    const sum=document.createElement('p');sum.className='store-total';sum.textContent='應付 '+stationeryCartTotal()+' 積分';ui.append(sum);
    const pay=document.createElement('button');pay.className='wide';pay.textContent='確認結帳';pay.disabled=!items.length||stationeryCartTotal()>s.points;pay.onclick=()=>{
-     const cart=stationeryCartItems(),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
-     if(!cart.length||total>s.points)return;
-     const planned=planStorePurchase(cart);if(!planned){stationeryNotice='背包空間不足，請先整理耗材。';renderStationeryUI();return}
-     s.points-=total;
-     for(const g of cart)if(g.ink)inkGrant(g.ink,g.amount*g.quantity);
-     for(const q of planned){if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))throw Error('purchase placement mismatch');q.id='toy-'+(++s.inkSerial);s.ownedFurniture.push(q);if(!Array.isArray(s.furnitureHistory))s.furnitureHistory=[];if(!s.furnitureHistory.includes(q.catalogId))s.furnitureHistory.push(q.catalogId)}
+     const result=commitStorePurchase();
+     if(!result.ok){if(result.reason==='space'){stationeryNotice='背包空間不足，請先整理耗材。';renderStationeryUI()}return}
      refreshInkUI();
-     s.storeCart={};stationeryNotice='結帳完成，商品已收進背包。花費 '+total+' 積分。';
-     save();render();renderStationeryUI();penSfx('collect');
+     stationeryNotice='結帳完成，商品已收進背包。花費 '+result.total+' 積分。';
+     render();renderStationeryUI();penSfx('collect');
    };ui.append(pay);
  }else{
    for(const g of stationeryCatalog.filter(x=>x.category===stationeryCategory))row(g.name,g.description+' · '+g.price+' 積分',[{label:'加入購物籃',disabled:(s.storeCart[g.id]||0)>=99,action:()=>{stationeryNotice='已加入購物籃。';stationeryChangeCart(g.id,1)}}]);
