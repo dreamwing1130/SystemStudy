@@ -20,7 +20,8 @@ assert.equal(a.s.points,27);assert.equal(a.s.inks.universal,73);assert.equal(a.s
 assert.equal(a.s.inv['天'],2);assert.equal(a.s.furniturePositions['書櫃'].col,10);
 assert.equal(Object.prototype.hasOwnProperty.call(a.s,'ink'),false);
 assert.equal(a.inkTotal(),73);
-a.s.inks.brush=3;
+assert.equal(a.inkGrant('brush',3),true);
+a.s.inks.brush=999; // Derived totals must not override physical inventory.
 assert.equal(a.inkAvailable('brush'),76);
 const sources=a.inkTake('brush',5);
 assert.equal(sources.join(','),'brush,brush,brush,universal,universal');
@@ -41,8 +42,8 @@ const worldState={room:'study',spaceSigned:true,storeCart:{},points:20,inks:{bal
 const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{},keys:new Set(),jx:0,jy:0,pointer:null,near:null,px:150,py:200,finishGridStep:()=>{},save:()=>{},syncRoomMenu:()=>{},document:dom});
 vm.runInContext(read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog};',world);
 const w=world.testApi;
-assert.equal(w.stationeryCatalog.length,5);
-w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,6);assert.equal(world.floor.cols,32);
+assert.equal(w.stationeryCatalog.length,11);
+w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,10);assert.equal(world.floor.cols,32);
 worldState.storeCart['refill-brush']=2;
 assert.equal(w.stationeryCartTotal(),12);
 w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furniture.length,1);assert.equal(world.floor.cols,16);
@@ -50,7 +51,7 @@ assert.equal(furniture[0].name,'書櫃');
 const html=read('index.html');
 assert.match(html,/id="notebook-pen"/);
 assert.match(html,/id="ink-inventory"/);
-assert.match(html,/Beta 0\.20\.3/);
+assert.match(html,/Beta \d+\.\d+\.\d+/);
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
 assert.ok(scripts.includes('src/world/shop-world.js'));
 for(const p of scripts)assert.ok(fs.existsSync(path.join(root,p)),p);

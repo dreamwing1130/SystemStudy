@@ -23,8 +23,8 @@ function inkTransfer(id,to){const item=s.inkItems.find(q=>q.id===id);if(!item||i
 
 if(!s.storeCart||typeof s.storeCart!=='object'||Array.isArray(s.storeCart))s.storeCart={};
 if(s.room!=='stationery')s.room='study';
-function inkTotal(){return INK_TYPES.reduce((sum,k)=>sum+s.inks[k],0)}
-function inkAvailable(type){return type==='universal'?s.inks.universal:(s.inks[type]||0)+s.inks.universal}
+function inkTotal(){inkSync();return INK_TYPES.reduce((sum,k)=>sum+s.inks[k],0)}
+function inkAvailable(type){inkSync();return type==='universal'?s.inks.universal:(s.inks[type]||0)+s.inks.universal}
 function inkTake(type,count){
   count=Math.floor(count);
   if(!INK_TYPES.includes(type)||!Number.isFinite(count)||count<1||inkAvailable(type)<count)return null;
