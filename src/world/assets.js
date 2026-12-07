@@ -1,29 +1,39 @@
-// Shared raster asset registry. Loading failures never block procedural rendering.
+// Floor tile registry: one logical cell per draw, with legacy atlas fallback.
 const roomAssets=(()=>{
- const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',tiles:[4,4]})});
- const cache=new Map();
  const pixelsPerTile=128;
- function load(id){
-   if(cache.has(id))return cache.get(id);
-   const spec=specs[id];if(!spec)return null;
-   const record={status:'loading',image:null};cache.set(id,record);
+ const specs=Object.freeze({'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:[1,2,3,4].map(n=>'assets/furniture/floor-wood-001/tile-0'+n+'.png'),tiles:[4,4]})});
+ const cache=new Map();
+ function imageRecord(path,valid){
+   const record={status:'loading',image:null};
    try{const image=new Image();record.image=image;
-     image.onload=()=>{record.status=image.naturalWidth>0&&image.naturalHeight>0&&image.naturalWidth===image.naturalHeight?'ready':'failed'};
+     image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
      image.onerror=()=>{record.status='failed'};
-     image.src=spec.path;
+     image.src=path;
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
    }catch{record.status='failed'}
    return record;
  }
+ function load(id){
+   if(cache.has(id))return cache.get(id);
+   const spec=specs[id];if(!spec)return null;
+   const legacy=imageRecord(spec.path,i=>i.naturalWidth>0&&i.naturalWidth===i.naturalHeight&&i.naturalWidth%4===0);
+   const variants=spec.variants.map(path=>imageRecord(path,i=>i.naturalWidth===pixelsPerTile&&i.naturalHeight===pixelsPerTile));
+   const record={legacy,variants,get status(){return variants.some(v=>v.status==='loading')?'loading':variants.some(v=>v.status==='ready')?'ready':legacy.status}};
+   cache.set(id,record);return record;
+ }
  function tile(ctx,id,x,y,w,h,grid){
    const spec=specs[id],record=load(id);
    if(!spec||record?.status!=='ready'||w<=0||h<=0||grid<=0)return false;
-   const tw=spec.tiles[0]*grid,th=spec.tiles[1]*grid;
+   const variants=record.variants.filter(v=>v.status==='ready');
    ctx.save();
    try{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-     for(let dy=0;dy<h;dy+=th)for(let dx=0;dx<w;dx+=tw)ctx.drawImage(record.image,x+dx,y+dy,tw,th);
+     for(let row=0;row<Math.ceil(h/grid);row++)for(let col=0;col<Math.ceil(w/grid);col++){
+       const dx=x+col*grid,dy=y+row*grid;
+       if(variants.length){const n=((Math.imul(col+1,73856093)^Math.imul(row+1,19349663))>>>0)%variants.length;ctx.drawImage(variants[n].image,dx,dy,grid,grid);}
+       else{const image=record.legacy.image,sw=image.naturalWidth/spec.tiles[0],sh=image.naturalHeight/spec.tiles[1];ctx.drawImage(image,col%spec.tiles[0]*sw,row%spec.tiles[1]*sh,sw,sh,dx,dy,grid,grid);}
+     }
      return true;
-   }catch{record.status='failed';return false}finally{ctx.restore()}
+   }catch{return false}finally{ctx.restore()}
  }
  return {specs,load,tile,pixelsPerTile};
 })();
