@@ -74,6 +74,7 @@ assert.equal(rules.fits(bag,{bag:[1,2]},0,0),false);
 const assetContext=vm.createContext({Image:class{set src(v){this.path=v}}});
 vm.runInContext(read('src/world/assets.js')+'\nglobalThis.api=roomAssets;',assetContext);
 const assets=assetContext.api,record=assets.load('floor-wood-001');
+assert.equal(assets.pixelsPerTile,128);
 const draws=[];const ctx={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(...args){draws.push(args)}};
 assert.equal(assets.tile(ctx,'floor-wood-001',0,0,176,176,11),false);
 record.image.naturalWidth=record.image.naturalHeight=512;record.image.onload();
