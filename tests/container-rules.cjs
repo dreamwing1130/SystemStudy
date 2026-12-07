@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),r=require('../src/features/furniture/container-rules.js');
+const bag={width:10,height:10,items:[]};
+let b=r.place(bag,r.box('a'));assert.equal(bag.items.length,0);assert.deepEqual(b.items[0].bag,[1,1]);
+b=r.fold(b,'a',false);assert.deepEqual(b.items[0].bag,[2,2]);assert.equal(r.interior(b.items[0]).width,3);
+const toy={id:'toy',bag:[1,1]},from=r.place(bag,toy),inside=r.interior(b.items[0]);
+const moved=r.transfer(from,inside,'toy',{inside:true});assert.equal(moved.from.items.length,0);assert.equal(from.items.length,1);
+assert.equal(r.transfer(b,inside,'a',{inside:true}),null);
+assert.equal(r.fold({ ...b,items:[{...b.items[0],items:moved.to.items}]},'a',true),null);
+assert.equal(r.transfer(from,{width:0,height:0,items:[]},'toy'),null);
+assert.deepEqual(r.box('large','large',false).bag,[4,4]);assert.equal(r.interior(r.box('large','large',false)).width,5);
+assert.equal(r.rackChange({},'normal',-1),null);assert.equal(r.rackChange({},'normal',100).normal,100);
+console.log('OK container rules');
