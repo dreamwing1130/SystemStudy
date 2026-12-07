@@ -2,7 +2,10 @@ name: Stationery browser acceptance
 on:
   push:
     branches:
-      - feature/stationery-shop-six-inks-0200
+      - main
+      - develop
+  pull_request:
+    branches: [main, develop]
   workflow_dispatch:
 jobs:
   chromium:

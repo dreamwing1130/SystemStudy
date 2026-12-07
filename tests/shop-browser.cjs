@@ -39,7 +39,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>s.room),'stationery','The study door did not enter the stationery shop');
    await page.screenshot({path:path.join(ART,'stationery-room.png')});
    // Walk to a shelf and interact via the keyboard, then use the real basket UI.
-   await page.evaluate(()=>{px=floor.x+6*GRID;py=floor.y+3*GRID});
+   await page.evaluate(()=>{px=floor.x+5*GRID;py=floor.y+11*GRID});
    await page.waitForTimeout(230);
    await page.keyboard.press('Enter');
    await page.locator('#stationery-ui').waitFor();
