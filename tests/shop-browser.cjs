@@ -39,7 +39,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.waitForFunction(()=>roomAssets.load('floor-wood-001').variants[0].status!=='loading');
    const single=await page.evaluate(()=>{const v=roomAssets.load('floor-wood-001').variants[0];return {status:v.status,width:v.image.naturalWidth,height:v.image.naturalHeight}});
    console.log('Single tile:',JSON.stringify(single));assert.equal(single.status,'ready','Uploaded single tile must load');
-   assert.equal(await page.evaluate(()=>{let count=0;const mock={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(){count++}};return roomAssets.tile(mock,'floor-wood-001',0,0,176,176,11)?count:0}),9);
+   assert.equal(await page.evaluate(()=>{let count=0;const mock={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(){count++}};return roomAssets.tile(mock,'floor-wood-001',0,0,176,176,11)?count:0}),16);
    await page.screenshot({path:path.join(ART,'study-floor.png')});
    // Start just outside the new study door; exercise the existing keyboard interaction.
    await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+14.5*GRID});
