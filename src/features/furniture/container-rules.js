@@ -10,7 +10,7 @@ const containerRules=(()=>{
  function fits(c,q,x,y){const [w,h]=q.bag||[];return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&x>=0&&y>=0&&x+w<=c.width&&y+h<=c.height&&!c.items.some(i=>x<i.x+i.bag[0]&&x+w>i.x&&y<i.y+i.bag[1]&&y+h>i.y)}
  function place(c,q){if(c.items.some(i=>i.id===q.id))return null;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(fits(c,q,x,y))return {...c,items:[...c.items,{...q,x,y}]};return null}
  function transfer(from,to,id,{inside=false}={}){
-   if(from===to)return null;const q=from.items.find(i=>i.id===id);if(!q||inside&&active(q))return null;
+   if(from===to)return null;const q=from.items.find(i=>i.id===id);if(!q||inside&&(active(q)||q.items?.length))return null;
    const next=place(to,q);return next?{from:{...from,items:from.items.filter(i=>i.id!==id)},to:next}:null;
  }
  function fold(c,id,folded){

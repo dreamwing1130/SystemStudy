@@ -6,6 +6,16 @@ function refreshBoxUI(){
    const name=document.createElement('span');name.textContent=q.name+'｜'+q.bag.join('×')+' 格';
    const b=document.createElement('button');b.textContent=q.folded?'展開':'折疊';b.disabled=!q.folded&&q.items.length>0;
    b.onclick=()=>{if(boxInventory.fold(s,q.id)){save();refreshInkUI()}else $('box-status').textContent='背包空間不足或紙箱非空。'};row.append(name,b);root.append(row);
+   if(!q.folded){
+     const inside=containerRules.interior(q),grid=document.createElement('div');
+     grid.style.cssText='display:grid;grid-template-columns:repeat('+inside.width+',1fr);grid-template-rows:repeat('+inside.height+',32px);gap:2px;background:#b79a74;padding:4px;margin:6px 0';
+     for(let y=0;y<inside.height;y++)for(let x=0;x<inside.width;x++){const cell=document.createElement('span');cell.style.cssText='background:#e8d6b7;grid-column:'+(x+1)+';grid-row:'+(y+1);grid.append(cell)}
+     const move=(id,into)=>{if(boxInventory.move(s,q.id,id,into)){save();refreshInkUI()}else $('box-status').textContent='空間不足或物品不能收納。'};
+     for(const item of inside.items){const btn=document.createElement('button');btn.textContent=item.name||item.id;btn.title='取回 '+btn.textContent;btn.style.cssText='z-index:1;min-width:0;padding:2px;grid-column:'+(item.x+1)+' / span '+item.bag[0]+';grid-row:'+(item.y+1)+' / span '+item.bag[1];btn.onclick=()=>move(item.id,false);grid.append(btn)}
+     root.append(grid);
+     const select=document.createElement('select');for(const item of s.ownedFurniture.filter(i=>i.location==='bag'&&i.id!==q.id&&!containerRules.active(i))){const o=document.createElement('option');o.value=item.id;o.textContent=item.name||item.id;select.append(o)}
+     const put=document.createElement('button');put.textContent='放入紙箱';put.disabled=!select.options.length;put.onclick=()=>move(select.value,true);const controls=document.createElement('div');controls.append(select,put);root.append(controls);
+   }
  }
  if(!root.children.length)root.textContent='目前沒有紙箱。';
 }

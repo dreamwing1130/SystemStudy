@@ -12,3 +12,5 @@ assert.equal(r.rackChange({},'normal',-1),null);assert.equal(r.rackChange({},'no
 console.log('OK container rules');
 
  global.containerRules=r;const boxes=require('../src/features/furniture/box-state.js');const s=boxes.init({inkItems:[],ownedFurniture:[]});assert.equal(boxes.grant(s,'normal'),true);assert.equal(boxes.fold(s,s.ownedFurniture[0].id),true);assert.equal(s.ownedFurniture[0].folded,false);assert.equal(boxes.fold(s,s.ownedFurniture[0].id),true);assert.equal(boxes.deposit(s,s.ownedFurniture[0].id),true);assert.equal(s.boxRack.normal,1);assert.equal(boxes.withdraw(s,'normal'),true);assert.equal(s.boxRack.normal,0);
+
+const boxId=s.ownedFurniture[0].id;assert.equal(boxes.fold(s,boxId),true);s.ownedFurniture.push({id:'toy2',name:'toy',location:'bag',bag:[1,1],x:3,y:0});assert.equal(boxes.move(s,boxId,'toy2',true),true);assert.equal(s.ownedFurniture.length,1);assert.equal(s.ownedFurniture[0].items[0].id,'toy2');assert.equal(boxes.fold(s,boxId),false);assert.equal(boxes.move(s,boxId,'toy2',false),true);assert.equal(s.ownedFurniture.length,2);
