@@ -38,6 +38,12 @@ function commitStorePurchase(){
  return {ok:true,total};
 }
 
+// Future furniture purchases can enqueue a sealed package without touching the backpack.
+function queueFurnitureDelivery(catalogId,id){
+ const e=furnitureCatalog.entries.find(q=>q.id===catalogId);
+ if(!e||!['medium','large'].includes(e.sizeClass)||typeof id!=='string'||!id||s.pendingFurniture.some(q=>q.id===id)||s.deliveredFurniture.some(q=>q.id===id)||studyFurniture.some(q=>q.instanceId===id))return false;
+ s.pendingFurniture.push({id,catalogId});save();return true;
+}
 const stationeryFurnitureSpecs=[
  {col:1,row:1,cols:8,rows:2,height:2.6,name:'紙張及裝訂用品',kind:'shelf',category:'paper'},
  {col:12,row:1,cols:8,rows:2,height:2.6,name:'書寫設備',kind:'shelf',category:'equipment'},
@@ -48,6 +54,7 @@ const stationeryFurnitureSpecs=[
  {col:19,row:8,cols:5,rows:3,height:1.2,name:'墨水陳列',kind:'island',category:'traditional'},
  {col:8,row:17,cols:5,rows:3,height:1.2,name:'色帶陳列',kind:'island',category:'typewriter'},
  {col:19,row:17,cols:5,rows:3,height:1.2,name:'玩具陳列',kind:'island',category:'toys'},
+ {col:13,row:26,cols:3,rows:2,height:1,name:'家具待收取區',kind:'delivery',category:'delivery'},
  {col:19,row:26,cols:3,rows:2,height:2,name:'紙箱收納架',kind:'boxRack',category:'box-rack'},
  {col:25,row:26,cols:5,rows:2,height:0.8,name:'自助結帳',kind:'counter',category:'checkout'}
 ];
@@ -81,7 +88,7 @@ function stationeryChangeCart(id,delta){
 let stationeryCategory='checkout',stationeryNotice='';
 function renderStationeryUI(){
  const ui=$('stationery-ui');if(!ui)return;ui.replaceChildren();
- const head=document.createElement('h2');head.textContent=stationeryCategory==='box-rack'?'紙箱收納架':stationeryCategory==='toys'?'玩具與玩偶':stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
+ const head=document.createElement('h2');head.textContent=stationeryCategory==='delivery'?'家具待收取區':stationeryCategory==='box-rack'?'紙箱收納架':stationeryCategory==='toys'?'玩具與玩偶':stationeryCategory==='checkout'?'自助結帳':stationeryCategory==='paper'?'紙張與裝訂架':stationeryCategory==='equipment'?'書寫設備貨架':'文具貨架';ui.append(head);
  const balance=document.createElement('p');balance.className='store-balance';balance.textContent='持有 '+s.points+' 積分 · 購物籃 '+stationeryCartItems().reduce((n,g)=>n+g.quantity,0)+' 件';ui.append(balance);
  function row(title,info,actions){
    const r=document.createElement('div');r.className='store-product';
@@ -90,7 +97,14 @@ function renderStationeryUI(){
    for(const spec of actions){const b=document.createElement('button');b.type='button';b.textContent=spec.label;b.disabled=!!spec.disabled;b.onclick=spec.action;a.append(b)}
    r.append(a);ui.append(r);
  }
- if(stationeryCategory==='box-rack'){
+ if(stationeryCategory==='delivery'){
+   const packages=s.pendingFurniture||[];
+   const note=document.createElement('p');note.textContent='密封家具永久保留；首次部署免費，取消不拆箱。';ui.append(note);
+   function collect(ids){window.addEventListener('popstate',()=>{if(!openDeployment(ids)){openStationeryShelf('delivery');stationeryNotice='書房空間不足，家具仍在待收取區。';renderStationeryUI()}},{once:true});closeDialog()}
+   if(!packages.length){const empty=document.createElement('p');empty.textContent='目前沒有待收取家具。';ui.append(empty)}
+   for(const q of packages){const e=furnitureCatalog.entries.find(i=>i.id===q.catalogId);row(e?.name||q.catalogId,'密封包裝',[{label:'首次部署',action:()=>collect([q.id])}])}
+   if(packages.length>1)row('全部家具','批次首次部署',[{label:'全部部署',action:()=>collect(packages.map(q=>q.id))}]);
+ }else if(stationeryCategory==='box-rack'){
    const note=document.createElement('p');note.textContent='免費存取空的折疊紙箱，無容量及期限限制。';ui.append(note);
    for(const [size,label] of [['normal','普通紙箱'],['large','大型紙箱']]){
      const count=s.boxRack[size]||0;

@@ -44,7 +44,7 @@ const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,c
 vm.runInContext(catalogSrc+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,11);
-w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,11);assert.ok(furniture.some(f=>f.kind==='boxRack'));assert.equal(world.floor.cols,32);
+w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,12);assert.ok(furniture.some(f=>f.kind==='delivery'));assert.ok(furniture.some(f=>f.kind==='boxRack'));assert.equal(world.floor.cols,32);
 worldState.storeCart['refill-brush']=2;
 assert.equal(w.stationeryCartTotal(),12);
 w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furniture.length,1);assert.equal(world.floor.cols,16);
