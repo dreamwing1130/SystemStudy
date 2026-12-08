@@ -1,4 +1,6 @@
-let detailGlyph=null;function showGlyph(c){detailGlyph=c;$('inventory').hidden=c!==null;$('glyph-detail').hidden=c===null;if(c!==null){const n=s.inv[c]||0;$('glyph-detail-title').textContent='字材「'+c+'」';$('glyph-detail-count').textContent='持有 '+n+' 個';$('glyph-exchange').disabled=n<5}}function render({pen=true}={}){daily();notebookState();preparePenState();renderEconomyView({pen});save({ifChanged:true})}
+let detailGlyph=null;function showGlyph(c){detailGlyph=c;$('inventory').hidden=c!==null;$('glyph-detail').hidden=c===null;if(c!==null){const n=s.inv[c]||0;$('glyph-detail-title').textContent='字材「'+c+'」';$('glyph-detail-count').textContent='持有 '+n+' 個';$('glyph-exchange').disabled=n<5}}function prepareEconomyState(){daily();notebookState();preparePenState()}
+// Compatibility command for legacy callers; pure refreshes use renderEconomyView.
+function render(options={}){prepareEconomyState();renderEconomyView(options);save({ifChanged:true})}
 // View-only data presentation. Mutations are prepared by the caller.
 const economyViewCache={shelf:null,paper:null,needed:null,glyphs:null};
 function setText(id,value){const el=$(id),text=String(value);if(el.textContent!==text)el.textContent=text}
@@ -64,7 +66,28 @@ $('notebook-pen').addEventListener('change',()=>{notebookState().pen=$('notebook
 window.addEventListener('pagehide',()=>saveScheduler.flush());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveScheduler.flush()});
 $('notebook-draft').addEventListener('input',()=>{notebookState().draft=$('notebook-draft').value;if(!saveHealth.blocked)saveScheduler.defer();renderNotebook()});
-$('notebook-write').onclick=()=>{const n=notebookState(),t=n.draft||'',q=notebookQuote(t,inkAvailable(n.pen),n.earned);if(!s.spaceSigned||!q.chars.length||q.missing>0)return;if(!inkSpend(n.pen,q.cost))return;n.entries.push({id:(n.entries.at(-1)?.id||0)+1,text:t,createdAt:new Date().toISOString(),reward:q.reward,inkCost:q.cost,pen:n.pen});n.earned+=q.reward;s.points+=q.reward;n.draft='';notebookPage=-1;render();$('notebook-status').textContent='已寫入筆記，消耗 '+q.cost+' 滴墨水，獲得 '+q.reward+' 積分。';penSfx('collect')};
+// One state transaction: validate first, then consume ink and append the entry.
+function writeNotebookEntry(state){
+ const n=state.notebook,t=n.draft||'',q=notebookQuote(t,inkRules.available(state,n.pen),n.earned);
+ if(!state.spaceSigned||!q.chars.length||q.missing>0)return null;
+ if(!inkRules.take(state,n.pen,q.cost))return null;
+ n.entries.push({id:(n.entries.at(-1)?.id||0)+1,text:t,createdAt:new Date().toISOString(),reward:q.reward,inkCost:q.cost,pen:n.pen});
+ n.earned+=q.reward;state.points+=q.reward;n.draft='';return q;
+}
+$('notebook-write').onclick=()=>{
+ refreshDailyState();
+ const q=mutateGame('notebook.write',['notebook','ink','inventory','points'],writeNotebookEntry,{persistence:'immediate'});
+ if(!q)return;
+ notebookPage=-1;renderEconomyView();
+ $('notebook-status').textContent='已寫入筆記，消耗 '+q.cost+' 滴墨水，獲得 '+q.reward+' 積分。';penSfx('collect');
+};
 
-function startDailyRefresh(){return setInterval(()=>{if(s.day!==day())render()},30000)}
+// Daily rollover is a state operation, not a pen-board initialization.
+function refreshDailyState(){
+ const today=day();
+ if(s.day===today&&s.notebook?.day===today)return false;
+ daily();notebookState();save({ifChanged:true});
+ renderEconomyView({pen:false});return true;
+}
+function startDailyRefresh(){return setInterval(refreshDailyState,30000)}
 

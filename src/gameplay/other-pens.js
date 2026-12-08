@@ -3,7 +3,9 @@ $('pen-pair').onclick=()=>switchPen('ballpoint');$('pen-type').onclick=()=>switc
 function preparePenState(){if(s.pen==='ballpoint')prepareBallpoint();else if(s.pen!=='typewriter')prepareExtraPen()}
 function fill(){preparePenState();renderPenView()}
 function renderPenView(){const t=s.pen==='typewriter',p=s.pen==='ballpoint';$('pair-area').hidden=!p;$('type-area').hidden=!t;$('extra-pen').hidden=p||t;for(const [k,id] of Object.entries({ballpoint:'pen-pair',fountain:'pen-fountain',quill:'pen-quill',brush:'pen-brush',typewriter:'pen-type'}))$(id).classList.toggle('selected',s.pen===k);if(p)renderBallpoint();else if(t)typingCoverage();else renderExtraView();$('panel').classList.toggle('typing',t&&$('panel-body').contains($('type-area')))}
-function extraState(){s.penStates=s.penStates||{};return s.penStates[s.pen]||(s.penStates[s.pen]={board:[],selected:[],tray:[],signature:''})}
+// Explicit-state initialization; legacy callers use the adapter below.
+function ensureExtraPenState(state,pen){state.penStates=state.penStates||{};return state.penStates[pen]||(state.penStates[pen]={board:[],selected:[],tray:[],signature:''})}
+function extraState(){return ensureExtraPenState(s,s.pen)}
 function extraNew(p){const chars=pool();p.signature=chars.join('|');p.selected=[];p.tray=[];p.board=[];if(!chars.length)return;if(s.pen==='quill'){p.board=sortBoard(chars);p.layoutVersion=4;return}if(s.pen==='brush'){p.board=Array(30).fill(null);p.layoutVersion=3;p.recipes=makeBrushRecipes(p);return}if(s.pen==='fountain'){p.board=makeChainBoard(shuffleCards(chars.slice()));p.layoutVersion=2}}
 
 function extraAward(c,n,quiet=false){if(inkAvailable(s.pen)<1){$('extra-status').textContent='墨水不足。';sound(true);return false}inkSpend(s.pen,1);award(c,n);unlock();if(!quiet)sound(false);$('extra-status').textContent='獲得 '+n+' 個「'+c+'」';return true}
