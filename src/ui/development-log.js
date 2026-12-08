@@ -1,6 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
-"<article class=\"log-entry\"><h3>Beta 0.25.14｜局部更新與背景分塊</h3><p>書籍及字材 DOM 重用、集中存檔排程、保守可視範圍裁切及大型背景區塊快取。</p></article>",
+"<article class=\"log-entry\"><h3>Beta 0.25.14｜局部更新與背景分塊</h3><small>2026/12/08 11:20（UTC+8）</small><p>書籍及字材 DOM 重用、集中存檔排程、保守可視範圍裁切及大型背景區塊快取。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.13｜核心場景效能維護</h3><small>2026/12/08 11:12（UTC+8）</small><p>靜止畫面停止重繪、家具深度排序及空間索引共用快取、承載物索引、素材 LRU 預算及背景畫布回收。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.12｜效能基準與正式美術架構</h3><small>2026/12/08 11:04（UTC+8）</small><p>開發者效能監視、畫質設定、素材雜湊清單、方向圖層渲染入口、素材驗證及合成壓力測試。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.11｜模組化與效能維護</h3><small>2026/12/08 10:38（UTC+8）</small><p>筆具分工、共用拖曳生命週期、資料準備與渲染分離、場景與碰撞快取、筆記草稿延遲存檔。</p></article>",
