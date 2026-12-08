@@ -1,7 +1,7 @@
 // Shared ground placement for portable toys and cardboard boxes.
 const boxWorld=(()=>{
  function shape(q){
-   if(q.kind==='box')return {kind:'box',folded:q.folded,width:q.floor[0],depth:q.floor[1],height:q.folded?.12:.8,micro:q.folded};
+   if(q.kind==='box')return {kind:'box',folded:q.folded,width:q.floor[0],depth:q.floor[1],height:q.folded?.12:.8,micro:q.folded,catalogId:'box-'+q.size+'-'+(q.folded?'folded':'open')+'-001'};
    const e=furnitureCatalog.entries.find(i=>i.id===q.catalogId);
    if(e?.category!=='toy'||!['micro','small'].includes(e.sizeClass))return null;
    return {kind:'toy',width:e.footprint[0],depth:e.footprint[1],height:e.height,micro:e.sizeClass==='micro',toyIndex:e.toyIndex,catalogId:e.id};

@@ -161,6 +161,13 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.reload({waitUntil:'load'});
    assert.equal(await page.evaluate(()=>furniture.some(f=>f.instanceId==='delivery-test-1')),true);
    assert.equal(await page.evaluate(()=>s.ownedFurniture.filter(q=>q.kind==='box').length),2);
+   await page.evaluate(()=>roomMenu(true));await page.getByRole('button',{name:'家具圖鑑',exact:true}).click();
+   await page.locator('#furniture-catalog-filter').selectOption('micro');
+   const card=page.locator('#furniture-catalog-items article').filter({has:page.getByRole('button',{name:'查看普通紙箱（折疊）',exact:true})});
+   assert.equal(await card.count(),1);assert.match(await card.innerText(),/目前持有/);
+   await page.locator('#furniture-catalog-filter').selectOption('small');
+   assert.equal(await page.getByRole('button',{name:'查看大型紙箱',exact:true}).count(),1);
+   await page.locator('#furniture-catalog-close').click();await page.waitForFunction(()=>!active);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

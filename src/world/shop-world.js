@@ -54,8 +54,8 @@ const stationeryFurnitureSpecs=[
  {col:19,row:8,cols:5,rows:3,height:1.2,name:'墨水陳列',kind:'island',category:'traditional'},
  {col:8,row:17,cols:5,rows:3,height:1.2,name:'色帶陳列',kind:'island',category:'typewriter'},
  {col:19,row:17,cols:5,rows:3,height:1.2,name:'玩具陳列',kind:'island',category:'toys'},
- {col:13,row:26,cols:3,rows:2,height:1,name:'家具待收取區',kind:'delivery',category:'delivery'},
- {col:19,row:26,cols:3,rows:2,height:2,name:'紙箱收納架',kind:'boxRack',category:'box-rack'},
+ {col:13,row:26,cols:3,rows:2,height:1,name:'家具待收取區',catalogId:'delivery-counter-001',kind:'delivery',category:'delivery'},
+ {col:19,row:26,cols:3,rows:2,height:2,name:'紙箱收納架',catalogId:'rack-box-001',kind:'boxRack',category:'box-rack'},
  {col:25,row:26,cols:5,rows:2,height:0.8,name:'自助結帳',kind:'counter',category:'checkout'}
 ];
 const studyFurniture=[...furniture];
