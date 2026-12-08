@@ -229,6 +229,34 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>{save();refreshInkUI()});
    assert.equal(await page.locator('[data-inventory-grid="'+opened+'"] [data-inventory-item="surface-test-0"]').count(),1);
    await page.screenshot({path:path.join(ART,'inventory-grid.png')});
+   // Drag the plan directly: preview does not move the live furniture; invalid drop is atomic.
+   await page.evaluate(()=>closeDialog());await page.waitForFunction(()=>!active);
+   await page.evaluate(()=>{s.points=150;save();roomMenu(true)});
+   await page.getByRole('button',{name:'空間部署',exact:true}).click();
+   const plan=page.locator('#deployment-preview');
+   async function planPoint(c,r){
+     return plan.evaluate((el,p)=>{const b=el.getBoundingClientRect();return {x:b.left+el.clientLeft+(p.c+.5)*el.clientWidth/16,y:b.top+el.clientTop+(p.r+.5)*el.clientHeight/16}}, {c,r});
+   }
+   async function planDrag(x,y,c,r,valid){
+     const a=await planPoint(x,y),b=await planPoint(c,r);
+     await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:12});
+     assert.equal(await plan.getAttribute('data-drop-state'),valid?'valid':'invalid');
+     assert.equal(await page.evaluate(()=>furniture.find(q=>q.instanceId==='study-lamp-floor-001').col),5);
+     await page.mouse.up();
+   }
+   await planDrag(5,10,6,10,true);
+   assert.equal(await page.evaluate(()=>deploymentWorld.items().find(q=>q.instanceId==='study-lamp-floor-001').col),6);
+   await planDrag(6,10,7,15,false);
+   assert.equal(await page.evaluate(()=>deploymentWorld.items().find(q=>q.instanceId==='study-lamp-floor-001').col),6);
+   await page.screenshot({path:path.join(ART,'deployment-drag.png')});
+   await page.locator('#deployment-cancel').click();await page.waitForFunction(()=>!active);
+   assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(q=>q.instanceId==='study-lamp-floor-001').col]),[150,5]);
+   await page.evaluate(()=>roomMenu(true));await page.getByRole('button',{name:'空間部署',exact:true}).click();
+   await planDrag(5,10,6,10,true);
+   await page.locator('#deployment-confirm').click();await page.waitForFunction(()=>!active);
+   assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(q=>q.instanceId==='study-lamp-floor-001').col]),[50,6]);
+   await page.reload({waitUntil:'load'});
+   assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(q=>q.instanceId==='study-lamp-floor-001').col]),[50,6]);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

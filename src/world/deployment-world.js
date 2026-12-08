@@ -13,15 +13,17 @@ const deploymentWorld=(()=>{
      !(f.row+f.rows>rows-1&&f.col<cols/2+1&&f.col+f.cols>cols/2-1)&&
      layout.every((g,j)=>j<=i||!furnitureGeometry.floorBlocks(f,g,GRID)));
  }
- function move(id,col,row){
+ function candidate(id,col,row){
    if(!draft||!Number.isInteger(col)||!Number.isInteger(row))return false;
    const i=draft.items.findIndex(f=>key(f)===id&&movable(f));if(i<0)return false;
    const next=draft.items.map((f,j)=>j===i?{...f,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID}:f);
    // Validate candidate position against all other items; old invalid layouts can be repaired.
    const f=next[i],cols=draft.delivery?16:floor.cols,rows=draft.delivery?16:floor.rows;
    if(col<0||row<0||col+f.cols>cols||row+f.rows>rows||row+f.rows>rows-1&&col<cols/2+1&&col+f.cols>cols/2-1||next.some((g,j)=>j!==i&&furnitureGeometry.floorBlocks(f,g,GRID)))return false;
-   draft.items=next;return true;
+   return next;
  }
+ function canMove(id,col,row){return !!candidate(id,col,row)}
+ function move(id,col,row){const next=candidate(id,col,row);if(!next)return false;draft.items=next;return true}
  function rotate(id){
    if(!draft)return false;const i=draft.items.findIndex(f=>key(f)===id&&movable(f)&&f.space);if(i<0)return false;
    const next=draft.items.map((f,j)=>j===i?orientFurniture(f,(f.rotation||0)+1):f);
@@ -56,5 +58,5 @@ const deploymentWorld=(()=>{
    const next=JSON.parse(JSON.stringify(s));for(const f of added){if(!boxInventory.grant(next,f.sizeClass==='large'?'large':'normal'))return {ok:false,reason:'space'};next.deliveredFurniture.push({id:f.deliveryId,catalogId:f.catalogId,col:f.col,row:f.row,rotation:f.rotation||0});next.pendingFurniture=next.pendingFurniture.filter(q=>q.id!==f.deliveryId)}
    Object.assign(s,next);studyFurniture.push(...added);cancel();setSpaceRoom('study');px=floor.x+floor.cols/2*GRID;py=floor.y+(floor.rows-.5)*GRID;playerFacing='up';save();return {ok:true,charged:0};
  }
- return {cost,key,start,startDelivery,items,movable,changed,valid,move,rotate,cancel,commit,get delivery(){return !!draft?.delivery},get active(){return !!draft}};
+ return {cost,key,start,startDelivery,items,movable,changed,valid,canMove,move,rotate,cancel,commit,get delivery(){return !!draft?.delivery},get active(){return !!draft}};
 })();

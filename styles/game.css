@@ -154,3 +154,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #desk-surface-ui [data-surface-cell]{overflow-wrap:anywhere;min-height:36px;font-size:12px}#desk-surface-ui .surface-bag-zone{margin:6px 0}
 
 .inventory-drag-grid{display:grid;grid-template-columns:repeat(var(--inventory-cols),minmax(0,1fr));grid-template-rows:repeat(var(--inventory-rows),32px);gap:2px;padding:4px;background:#b79a74;border:1px solid #917759;margin:8px 0;border-radius:4px}.inventory-cell{background:#f1e6d1;min-width:0}.inventory-drag-item{z-index:1;min-width:0;padding:1px;font-size:11px;overflow:hidden;overflow-wrap:anywhere;background:#d9bd90;color:#493a2c;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.inventory-drag-grid.surface-drop-ok,.inventory-drag-grid.surface-drop-bad{outline-offset:1px!important}#bag-dialog{overscroll-behavior:contain}
+
+#deployment-preview{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#deployment-preview:active{cursor:grabbing}
