@@ -51,9 +51,10 @@ const thickness=TABLE_TOP_THICKNESS*16,leg=TABLE_LEG_HEIGHT*16;
 for(const x of [4,w-8])rr(x,-z+thickness,4,leg,1,edge);
 for(const x of [3,w-8]){rr(x,d-z+thickness,5,leg,1,edge);rr(x,base-1,5,1,0,'#4d3c30')}
 rr(-.5,-z-.5,w+1,d+thickness+1,2,edge);rr(0,-z,w,d,1,top);rr(0,d-z,w,thickness,1,wood);line(3,-z+2,w-3,-z+2,'#ffffff55');
-rr(w-19,d-z+thickness,16,4,1,wood);line(w-14,d-z+thickness+2,w-8,d-z+thickness+2,'#e2c7a0',1);
+if(!(f.rotation||0)){rr(w-19,d-z+thickness,16,4,1,wood);line(w-14,d-z+thickness+2,w-8,d-z+thickness+2,'#e2c7a0',1);}
 if(order){rr(7,-z+5,w-14,19,2,'#43594f');rr(9,-z+7,w-18,12,1,'#dce5c9');for(let i=0;i<3;i++)rr(9+i*5,-z+21,3,2,1,'#c8bca0')}
-else{rr(10,-z+6,25,19,1,'#9d794f');rr(9,-z+5,25,18,1,'#fff0d1');line(21,-z+6,21,-z+22,'#c9b99a');for(let i=0;i<3;i++){line(12,-z+10+i*4,18,-z+10+i*4,'#c3b395');line(24,-z+10+i*4,31,-z+10+i*4,'#c3b395')}rr(36,-z+7,2,16,1,'#424e56');rr(40,-z+5,6,8,2,'#65564b');rr(41,-z+4,4,2,1,'#b9a58d')}
+else{ctx.save();ctx.translate(0,-z);const r=f.rotation||0;if(r===1)ctx.translate(w,0);if(r===2)ctx.translate(w,d);if(r===3)ctx.translate(0,d);ctx.rotate(r*Math.PI/2);ctx.translate(0,z);rr(10,-z+6,25,19,1,'#9d794f');rr(9,-z+5,25,18,1,'#fff0d1');line(21,-z+6,21,-z+22,'#c9b99a');for(let i=0;i<3;i++){line(12,-z+10+i*4,18,-z+10+i*4,'#c3b395');line(24,-z+10+i*4,31,-z+10+i*4,'#c3b395')}rr(36,-z+7,2,16,1,'#424e56');rr(40,-z+5,6,8,2,'#65564b');rr(41,-z+4,4,2,1,'#b9a58d');ctx.restore()}
+}else if(f.name==='書櫃'&&(f.rotation||0)!==0){rr(-.5,-z-.5,w+1,d+z+1,2,'#4f392c');rr(0,-z,w,d+z,1,'#986d49');rr(2,-z+2,w-4,d-2,1,'#b88a5d');rr(3,d-z,w-6,z-4,1,'#a47b54');for(let x=6;x<w-4;x+=12)line(x,d-z+2,x,d-5,'#855d40',1);rr(0,d-5,w,5,1,'#72503a');
 }else if(f.name==='書櫃'){
 rr(-.5,-z-.5,w+1,d+z+1,2,'#4f392c');rr(0,-z,w,d+z,1,'#6b442e');rr(2,-z+2,w-4,d-2,1,'#b88a5d');const top=-z+d;rr(4,top,w-8,z-5,1,'#48352a');const colors=['#a96756','#79917c','#d1b477','#71899a','#b88b68'];
 for(let r=0;r<3;r++){let y=top+2+r*19;let x=6;for(let i=0;i<8;i++){let bw=4+(i%2),bh=10+((i*7+r*3)%5);if(x+bw>w-5)break;rr(x,y+15-bh,bw,bh,1,colors[(i+r)%colors.length]);line(x+1,y+13,x+bw-1,y+13,'#e9d4aa88');x+=bw+1}rr(3,y+15,w-6,3,1,'#a5764d')}

@@ -22,7 +22,7 @@ function attachDeskSurfaceUI(f){
    select.onchange=drawGrid;drawGrid();body.append(grid);
    const caption=document.createElement('p');caption.textContent='桌面上 '+surfaceWorld.items(f,'top').length+' 件';body.append(caption);
    for(const q of surfaceWorld.items(f,'top')){
-     const b=document.createElement('button');b.type='button';b.textContent='取回 '+q.name+'（'+(q.localX/step+1)+','+(q.localY/step+1)+'）';
+     const b=document.createElement('button');b.type='button';const local=surfaceWorld.localRect(f,q);b.textContent='取回 '+q.name+'（'+(local.x/step+1)+','+(local.y/step+1)+'）';
      b.onclick=()=>{const ok=surfaceWorld.pickup(q.id,f.instanceId);if(ok)refreshInkUI();update(ok?'已取回。':'背包空間不足。')};body.append(b);
    }
    body.append(notice);

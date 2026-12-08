@@ -135,6 +135,17 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(f=>f.instanceId==='study-lamp-floor-001').col]),[50,5]);
    await page.reload({waitUntil:'load'});
    assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(f=>f.instanceId==='study-lamp-floor-001').col]),[50,5]);
+   // Rotation is a draft operation and must preserve attached item local coordinates.
+   await page.evaluate(()=>{s.points=150;save();roomMenu(true)});
+   await page.getByRole('button',{name:'空間部署',exact:true}).click();
+   await page.locator('#deployment-item').selectOption('study-desk-writing-001');
+   await page.locator('#deployment-rotate').click();
+   assert.deepEqual(await page.evaluate(()=>{const f=deploymentWorld.items().find(f=>f.catalogId==='desk-writing-001');return [f.cols,f.rows,f.rotation,surfaceWorld.projections(f).length]}),[2,3,1,1]);
+   assert.equal(await page.evaluate(()=>furniture.find(f=>f.catalogId==='desk-writing-001').rotation),0);
+   await page.locator('#deployment-confirm').click();await page.waitForFunction(()=>!active);
+   await page.reload({waitUntil:'load'});
+   assert.deepEqual(await page.evaluate(()=>{const f=furniture.find(f=>f.catalogId==='desk-writing-001');return [s.points,f.cols,f.rows,f.rotation,surfaceWorld.projections(f).length]}),[50,2,3,1,1]);
+   assert.equal(await page.evaluate(()=>{const f=furniture.find(f=>f.catalogId==='desk-writing-001');const q=surfaceWorld.items(f)[0],local=surfaceWorld.localRect(f,q);return !!surfaceWorld.position(f,'top',q,local.x,local.y)}),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

@@ -9,7 +9,7 @@ const boxWorld=(()=>{
  function projection(q,col=q.col,row=q.row){
    const a=shape(q);if(!a)return null;
    const {width:cols,depth:rows}=a,step=.5,mask=Array.from({length:Math.ceil(rows/step)},()=>Array(Math.ceil(cols/step)).fill(!a.micro));
-   return {...a,itemId:q.id,boxId:q.kind==='box'?q.id:undefined,name:q.name,icon:'▣',ids:[],sizeClass:'fixed',cols,rows,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID,w:cols*GRID,h:rows*GRID,space:{width:cols,depth:rows,step,collision:mask,cover:mask.map(row=>row.map(v=>!v))}};
+   return orientFurniture({...a,itemId:q.id,boxId:q.kind==='box'?q.id:undefined,name:q.name,icon:'▣',ids:[],sizeClass:'fixed',cols,rows,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID,w:cols*GRID,h:rows*GRID,space:{width:cols,depth:rows,step,collision:mask,cover:mask.map(row=>row.map(v=>!v))}},Number.isInteger(q.rotation)?q.rotation:0);
  }
  function sync(){
    for(const list of [studyFurniture,...(s.room==='study'?[furniture]:[])])for(let i=list.length-1;i>=0;i--)if(list[i].itemId||list[i].boxId)list.splice(i,1);
