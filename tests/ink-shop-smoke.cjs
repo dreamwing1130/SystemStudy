@@ -21,6 +21,19 @@ function bootState(saved){
   vm.runInContext(stateSrc+'\nglobalThis.testApi={s,inkAvailable,inkTotal,inkTake,inkSpend,inkGrant,inkRefundSources,inkSummary};',context);
   return context.testApi;
 }
+// Compound pen commands use actual ink rules and reject stale boards.
+const penContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console});
+vm.runInContext(stateSrc+'\n'+read('src/gameplay/glyph-rules.js')+'\n'+read('src/gameplay/ballpoint.js')+'\nglobalThis.api={s,collectTypingGlyphs,discardMahjong};',penContext);
+const pen=penContext.api;
+assert.equal(pen.collectTypingGlyphs(pen.s,['天','地']).join(','),'天,地');
+assert.equal(pen.s.inks.universal,98);
+assert.equal(pen.s.inv['天'],1);
+const board={hand:['天'],draw:'地',wall:['玄'],river:[],done:false};
+pen.s.penStates={ballpoint:{mahjong:board}};
+assert.equal(pen.discardMahjong(pen.s,board,-1),false);
+assert.equal(pen.discardMahjong(pen.s,{...board},0),false);
+assert.equal(pen.discardMahjong(pen.s,board,0),true);
+assert.equal(board.hand[0],'地');assert.equal(board.draw,'玄');assert.equal(board.river[0],'天');
 // Old save migration: never discard progress, old plain ink becomes universal once.
 let a=bootState({points:27,ink:73,total:9,inv:{天:2},unlocked:[0,1],pos:[1,0,0],furniturePositions:{"書櫃":{col:10,row:0}}});
 assert.equal(a.s.points,27);assert.equal(a.s.inks.universal,73);assert.equal(a.s.inks.ballpoint,0);
