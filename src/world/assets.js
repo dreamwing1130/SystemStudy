@@ -1,14 +1,14 @@
 // Floor tile registry: one full image per 4x4 logical cells.
 const roomAssets=(()=>{
- const pixelsPerTile=128;
- const specs=Object.freeze({'floor-checker-001':Object.freeze({path:'assets/furniture/floor-checker-001/tile01.png',variants:['assets/furniture/floor-checker-001/tile01.png'],tiles:[4,4]}),'floor-wood-001':Object.freeze({path:'assets/furniture/floor-wood-001/tile.png',variants:['assets/furniture/floor-wood-001/tile01.png'],tiles:[4,4]})});
+ const pixelsPerTile=artManifest.pixelsPerTile;
+ const specs=Object.freeze(artManifest.floors);
  const cache=new Map(),images=new Map();
- const url=path=>path+'?v=0.21.20';
+ const url=path=>path+(artManifest.files[path]?'?v='+artManifest.files[path].revision:'');
  function imageRecord(path,valid){
    if(images.has(path))return images.get(path);
-   const record={status:'loading',image:null};images.set(path,record);
+   const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;const record={status:'loading',image:null};images.set(path,record);
    try{const image=new Image();record.image=image;
-     image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed'};
+     image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed';if(typeof performanceMonitor!=='undefined')performanceMonitor.end('asset load',started)};
      image.onerror=()=>{record.status='failed'};
      image.src=url(path);
      if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
@@ -40,6 +40,7 @@ const roomAssets=(()=>{
      return true;
    }catch{return false}finally{ctx.restore()}
  }
- return {specs,load,tile,pixelsPerTile,url};
+ function stats(){return {count:images.size,bytes:[...images.values()].reduce((n,r)=>n+(r.status==='ready'?r.image.naturalWidth*r.image.naturalHeight*4:0),0)}}
+ return {specs,load,tile,pixelsPerTile,url,stats,imageRecord};
 })();
 roomAssets.load('floor-wood-001');

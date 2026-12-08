@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.11
+# Source layout · Beta 0.25.12
 
 No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 
@@ -14,3 +14,5 @@ No build step. Classic scripts still have an explicit dependency order in index.
 Future feature stubs grocery/catalog.js and social/service.js are not active. Preserve stable IDs, save keys, and all protected novel documents. New code should accept explicit state and return transaction results; never write progress from purely presentational functions. Legacy global wrappers remain during migration. Deployment and containers must validate before committing. No changes to existing prices or rewards are implied by refactoring.
 
 Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. CI is not equivalent to device performance or mobile acceptance.
+
+Art: src/data/art-manifest.js defines art-only paths, revisions, directions and pixel anchors; world/furniture-sprites.js composes sprite layers and falls back to procedural drawing. tools/validate-art.cjs validates manifest records; tools/convert-art.py produces non-destructive derivatives. Performance: core/performance-monitor.js is opt-in; tests/geometry-performance.cjs produces synthetic Node timings, not device FPS.

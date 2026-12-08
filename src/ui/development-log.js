@@ -1,5 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
+"<article class=\"log-entry\"><h3>Beta 0.25.12｜效能基準與正式美術架構</h3><p>開發者效能監視、畫質設定、素材雜湊清單、方向圖層渲染入口、素材驗證及合成壓力測試。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.11｜模組化與效能維護</h3><small>2026/12/08 10:38（UTC+8）</small><p>筆具分工、共用拖曳生命週期、資料準備與渲染分離、場景與碰撞快取、筆記草稿延遲存檔。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.10｜場景家具資料模組化</h3><small>2026/12/08 10:30（UTC+8）</small><p>每個房間唯一家具集合、共用地面投影更新及布局存檔。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.9｜書寫經濟與墨水交易分離</h3><small>2026/12/08 10:27（UTC+8）</small><p>獨立墨水及書籍交易規則，批次扣除打字機墨水，減少庫存重複掃描。</p></article>",

@@ -162,3 +162,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #bag-dialog[open]{position:fixed;inset:0;box-sizing:border-box;margin:auto;width:min(94vw,640px);max-height:calc(100dvh - 32px);overflow:auto}#bag-dialog .log-head{position:sticky;top:0;z-index:3;background:#faf6eb}.inventory-keyboard{margin:8px 0;padding:8px;border:1px solid #b6a58b;border-radius:5px}.inventory-keyboard-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.inventory-keyboard-fields label{display:flex;flex-direction:column;min-width:0}.inventory-keyboard-fields select{width:100%;min-width:0}
 
 .save-management-actions{display:flex;gap:6px;flex-wrap:wrap}#save-management-status{overflow-wrap:anywhere}
+
+#perf-monitor{position:absolute;z-index:5;top:8px;left:8px;max-width:90%;white-space:pre-wrap;pointer-events:none;margin:0;padding:6px;background:#171512db;color:#fff;font:11px monospace;border-radius:4px}#perf-monitor[hidden]{display:none}

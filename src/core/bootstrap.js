@@ -8,6 +8,7 @@ const gameBootstrap=(()=>{
    initializeViewport();
    initializeIntro();
    render();
+   performanceMonitor.set(settings.performance);
    dailyTimer=startDailyRefresh();
    requestAnimationFrame(tick);
    return true;

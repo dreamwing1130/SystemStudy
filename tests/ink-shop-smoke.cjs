@@ -72,7 +72,7 @@ bag.items.push({x:0,y:0,bag:[1,2]});
 assert.deepEqual(rules.firstFit(bag,{bag:[1,2]}),{x:1,y:0});
 assert.equal(rules.fits(bag,{bag:[1,2]},0,0),false);
 const assetContext=vm.createContext({Image:class{set src(v){this.path=v}}});
-vm.runInContext(read('src/world/assets.js')+'\nglobalThis.api=roomAssets;',assetContext);
+vm.runInContext(read('src/data/art-manifest.js')+'\n'+read('src/world/assets.js')+'\nglobalThis.api=roomAssets;',assetContext);
 const assets=assetContext.api,record=assets.load('floor-wood-001');
 assert.equal(assets.pixelsPerTile,128);
 const draws=[];const ctx={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(...args){draws.push(args)}};
@@ -161,7 +161,7 @@ console.log('OK recovery archive and atomic replacement');
 
 // Startup order and idempotency; legacy runtime removed but legacy save data retained.
 const initCalls=[];
-const startup=vm.createContext({initializeRoom:()=>initCalls.push('room'),initializeViewport:()=>initCalls.push('viewport'),initializeIntro:()=>initCalls.push('intro'),render:()=>initCalls.push('render'),startDailyRefresh:()=>initCalls.push('daily'),requestAnimationFrame:()=>initCalls.push('frame'),tick:()=>{}});
+const startup=vm.createContext({performanceMonitor:{set:()=>{}},settings:{performance:false},initializeRoom:()=>initCalls.push('room'),initializeViewport:()=>initCalls.push('viewport'),initializeIntro:()=>initCalls.push('intro'),render:()=>initCalls.push('render'),startDailyRefresh:()=>initCalls.push('daily'),requestAnimationFrame:()=>initCalls.push('frame'),tick:()=>{}});
 vm.runInContext(read('src/core/bootstrap.js')+'\nglobalThis.api=gameBootstrap;',startup);
 assert.equal(startup.api.start(),false);
 assert.deepEqual(initCalls,['room','viewport','intro','render','daily','frame']);
@@ -221,3 +221,13 @@ const cacheFixture={...fixture};const firstCells=geom.cells(cacheFixture,'actor'
 for(const pen of ['fountain','quill','brush'])assert.ok(scripts.includes('src/gameplay/'+pen+'.js'));
 assert.ok(scripts.indexOf('src/ui/pointer-sessions.js')<scripts.indexOf('src/gameplay/other-pens.js'));
 console.log('OK modular pen wiring and collision cache');
+
+// Runtime sprite placement uses art pixels and explicit direction, never alters collision geometry.
+const spriteContext=vm.createContext({GRID:11,artManifest:{pixelsPerTile:128,sprites:{demo:{directions:{front:{layers:{body:{path:'body',anchor:[16,128]},front:{path:'front',anchor:[16,128]}}}}}}},roomAssets:{imageRecord:path=>({status:'ready',image:{naturalWidth:128,naturalHeight:128,path}})}});
+vm.runInContext(read('src/world/furniture-sprites.js')+'\nglobalThis.api=furnitureSprites;',spriteContext);
+const spriteCalls=[],spriteCtx={save(){},restore(){},translate(...args){spriteCalls.push(args)},scale(){},drawImage(img,...args){spriteCalls.push([img.path,...args])}};
+const demo={catalogId:'demo',rotation:0,x:22,y:33,w:11,h:11,cols:1,rows:1};
+assert.equal(spriteContext.api.draw(demo,spriteCtx,()=>spriteCalls.push(['attachments'])),true);
+assert.deepEqual(spriteCalls,[[22,44],['body',-1.375,-11,11,11],['attachments'],[22,44],['front',-1.375,-11,11,11]]);
+assert.equal(spriteContext.api.draw({...demo,rotation:1},spriteCtx),false);
+console.log('OK direction, sprite anchoring and foreground composition');

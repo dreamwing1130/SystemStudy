@@ -311,6 +311,17 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>{for(const pen of ['fountain','quill','brush','typewriter','ballpoint'])switchPen(pen);});
    assert.equal(await page.evaluate(()=>s.pen), 'ballpoint');
    assert.equal(await page.evaluate(()=>{const entries=Array.from({length:23},(_,i)=>({text:String(i)}));return notebookPageData(entries,-1).entries.length===3&&notebookPageData(entries,0).entries.length===10}),true);
+   // Graphics settings change backing resolution only, not world coordinates or collision.
+   await page.evaluate(()=>{performanceMonitor.set(true);settings.quality='eco';draw()});
+   const eco=await page.evaluate(()=>({width:canvas.width,height:canvas.height,x:px,y:py,collision:collision(px,py),cols:floor.cols}));
+   await page.evaluate(()=>{settings.quality='native';draw()});
+   const native=await page.evaluate(()=>({width:canvas.width,height:canvas.height,x:px,y:py,collision:collision(px,py),cols:floor.cols}));
+   assert.ok(native.width>=eco.width&&native.height>=eco.height);assert.deepEqual([native.x,native.y,native.collision,native.cols],[eco.x,eco.y,eco.collision,eco.cols]);
+   await page.waitForTimeout(600);
+   const metrics=await page.evaluate(()=>performanceMonitor.snapshot());
+   assert.ok(metrics.frameSamples>0&&metrics.counts['draw frames']>0);
+   fs.writeFileSync(path.join(ART,'browser-performance.json'),JSON.stringify(metrics,null,2));
+   await page.evaluate(()=>{performanceMonitor.set(false);settings.quality='standard';draw()});
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

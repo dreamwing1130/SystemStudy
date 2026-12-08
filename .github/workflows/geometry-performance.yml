@@ -1,0 +1,22 @@
+name: Geometry performance baseline
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/geometry-performance.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geometry-performance-baseline
+          path: artifacts/geometry-performance.json

@@ -2,10 +2,10 @@
 const surfaceWorld=(()=>{
  const projectionCache=new WeakMap();
  function shape(q){
-   if(q.kind==='box')return {kind:'box',folded:q.folded,width:q.floor[0],depth:q.floor[1],height:q.folded?.12:.8,micro:q.folded};
+   if(q.kind==='box')return {kind:'box',catalogId:'box-'+q.size+'-'+(q.folded?'folded':'open')+'-001',folded:q.folded,width:q.floor[0],depth:q.floor[1],height:q.folded?.12:.8,micro:q.folded};
    const e=furnitureCatalog.entries.find(i=>i.id===q.catalogId);
    if(!['micro','small'].includes(e?.sizeClass)||e.category!=='toy')return null;
-   return {kind:'toy',toyIndex:e.toyIndex,width:e.footprint[0],depth:e.footprint[1],height:e.height,micro:e.sizeClass==='micro'};
+   return {kind:'toy',catalogId:e.id,toyIndex:e.toyIndex,width:e.footprint[0],depth:e.footprint[1],height:e.height,micro:e.sizeClass==='micro'};
  }
  function parent(id){return s.room==='study'?furniture.find(f=>f.instanceId===id):null}
  function eligible(f){return s.ownedFurniture.filter(q=>q.location==='bag'&&shape(q)&&(f?.catalogId==='bookshelf-001'||shape(q).micro))}
