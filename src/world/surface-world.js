@@ -11,7 +11,7 @@ const surfaceWorld=(()=>{
  function items(f,id){return s.ownedFurniture.filter(q=>q.location==='surface'&&q.parentId===f.instanceId&&(!id||q.surfaceId===id))}
  function position(f,id,q,x,y){const a=shape(q);return a&&furnitureGeometry.surfacePosition(f,id,{...a,x,y},GRID)}
  function place(itemId,parentId,surfaceId,x,y){
-   const f=parent(parentId),q=eligible().find(i=>i.id===itemId);
+   const f=parent(parentId),q=f&&s.ownedFurniture.find(i=>i.id===itemId&&(i.location==='bag'||i.location==='surface'&&i.parentId===parentId));
    if(!f||!q||f.catalogId!=='desk-writing-001'||!position(f,surfaceId,q,x,y))return false;
    Object.assign(q,{location:'surface',parentId,surfaceId,localX:x,localY:y});delete q.x;delete q.y;save();return true;
  }

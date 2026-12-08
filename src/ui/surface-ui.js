@@ -7,11 +7,12 @@ function attachDeskSurfaceUI(f){
    body.replaceChildren();notice.textContent=message;
    const surface=f.space.surfaces.find(q=>q.id==='top'),step=surface.step;
    const select=document.createElement('select');select.setAttribute('aria-label','選擇桌面物品');
-   for(const q of surfaceWorld.eligible()){const o=document.createElement('option');o.value=q.id;o.textContent=q.name;select.append(o)}
-   const label=document.createElement('p');label.textContent='選擇背包微型物品，再點桌面半格放置。微型物品可以重疊。';body.append(label,select);
+   const choices=()=>[...surfaceWorld.eligible(),...surfaceWorld.items(f,'top')];
+   for(const q of choices()){const o=document.createElement('option');o.value=q.id;o.textContent=(q.location==='surface'?'移動｜':'背包｜')+q.name;select.append(o)}
+   const label=document.createElement('p');label.textContent='選擇背包或桌面物品，再點半格放置或移動。微型物品可以重疊。';body.append(label,select);
    const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+Math.round(surface.width/step)+',1fr);gap:3px;margin:8px 0';
    function drawGrid(){
-     grid.replaceChildren();const q=surfaceWorld.eligible().find(i=>i.id===select.value);
+     grid.replaceChildren();const q=choices().find(i=>i.id===select.value);
      for(let y=0;y<surface.depth;y+=step)for(let x=0;x<surface.width;x+=step){
        const b=document.createElement('button');b.type='button';b.textContent=(x/step+1)+','+(y/step+1);b.setAttribute('aria-label','桌面格 '+b.textContent);
        b.disabled=!q||!surfaceWorld.position(f,surface.id,q,x,y);b.style.cssText='min-width:0;padding:6px 0;background:'+(b.disabled?'#bca89e':'#8da98a');

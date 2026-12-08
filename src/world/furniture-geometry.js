@@ -24,7 +24,7 @@ const furnitureGeometry=(()=>{
  function floorBlocks(a,b,grid){
    if(!overlap(a,b))return false;
    if(under(a,b,grid)||under(b,a,grid))return false;
-   if(a.folded&&b.folded&&a.kind==='box'&&b.kind==='box')return false;
+   if((a.micro||a.folded&&a.kind==='box')&&(b.micro||b.folded&&b.kind==='box'))return false;
    return true;
  }
  function surfacePosition(parent,surfaceId,local,grid){

@@ -105,6 +105,10 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>s.ownedFurniture.filter(q=>q.location==='surface').length),1);
    await page.reload({waitUntil:'load'});
    assert.equal(await page.evaluate(()=>{const desk=furniture.find(f=>f.catalogId==='desk-writing-001');return surfaceWorld.projections(desk).length}),1);
+   assert.equal(await page.evaluate(()=>{const desk=furniture.find(f=>f.catalogId==='desk-writing-001'),q=surfaceWorld.items(desk)[0];return surfaceWorld.place(q.id,desk.instanceId,'top',1,.5)&&q.localX===1}),true);
+   assert.equal(await page.evaluate(()=>{px=floor.x+8*GRID;py=floor.y+8.5*GRID;const q=s.ownedFurniture.find(q=>q.catalogId==='toy-cube-001'&&q.location==='bag');return boxWorld.place(q.id,8,8)&&!furnitureGeometry.actorBlocks(furniture.find(f=>f.itemId===q.id),{x:px-GRID,y:py-GRID/2,w:2*GRID,h:GRID},GRID)}),true);
+   await page.reload({waitUntil:'load'});
+   assert.equal(await page.evaluate(()=>{const f=furniture.find(f=>f.kind==='toy');return !!f&&boxWorld.pickup(f.itemId)}),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
