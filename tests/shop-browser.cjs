@@ -125,6 +125,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>{deploymentWorld.cancel();s.points=150;if(!deploymentWorld.start())throw Error('start');});
    assert.equal(await page.evaluate(()=>deploymentWorld.commit().charged),0);
    await page.evaluate(()=>roomMenu(true));
+   assert.equal(await page.locator('[data-entry="deployment"]').getAttribute('aria-label'),'空間部署');
    await page.getByRole('button',{name:'空間部署',exact:true}).click();
    await page.locator('#deployment-item').selectOption(lamp);
    await page.locator('#deployment-col').selectOption('5');

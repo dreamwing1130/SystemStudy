@@ -34,5 +34,5 @@
    }
    save();
  }
- const b=document.createElement('button');b.textContent='家具圖鑑';b.dataset.entry='furniture-catalog';b.onfocus=()=>menuSelection=b.dataset.entry;b.onclick=()=>{menuSelection=b.dataset.entry;showCatalog();syncRoomMenu();keyboardFocus($('furniture-catalog-close'))};$('rpg-options').insertBefore(b,$('rpg-options').querySelector('[data-entry="settings"]'));$('furniture-catalog-close').onclick=closeDialog;dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});
+ const b=document.createElement('button');b.textContent='家具圖鑑';b.setAttribute('aria-label','家具圖鑑');b.dataset.entry='furniture-catalog';b.onfocus=()=>menuSelection=b.dataset.entry;b.onclick=()=>{menuSelection=b.dataset.entry;showCatalog();syncRoomMenu();keyboardFocus($('furniture-catalog-close'))};$('rpg-options').insertBefore(b,$('rpg-options').querySelector('[data-entry="settings"]'));$('furniture-catalog-close').onclick=closeDialog;dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});
 })();
