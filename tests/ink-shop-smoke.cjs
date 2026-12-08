@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/state.js');
+const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save-schema.js')+'\n'+read('src/core/state.js');
 const catalogSrc=read('src/features/furniture/catalog.js');
 const dom={getElementById:()=>null};
 function bootState(saved){
@@ -133,3 +133,11 @@ const quota=persistence(null,true);assert.equal(quota.api.save(),false);assert.e
 const validRaw=JSON.stringify({points:72,ink:50,inv:{},unlocked:[0],pos:[1,0,0],selected:0});
 const healthy=persistence(validRaw);healthy.api.s.points=80;assert.equal(healthy.api.save(),true);assert.equal(healthy.storage.get('system-beta-01-backup'),validRaw);assert.equal(JSON.parse(healthy.storage.get('system-beta-01')).points,80);assert.equal(healthy.api.saveHealth.state,'saved');
 console.log('OK save health and non-destructive recovery');
+
+const schema=require('../src/core/save-schema.js');
+assert.equal(JSON.parse(healthy.storage.get('system-beta-01')).saveVersion,schema.version);
+for(const data of [{selected:99},{unlocked:[99]},{points:-1},{pos:[999]},{ownedFurniture:[{id:'x',bag:[1,1],location:'bag',catalogId:'toy-cube-001',x:20,y:0}]},{saveVersion:999},{penStates:{ballpoint:{board:[{c:42}]}}}]){
+ const raw=JSON.stringify(data),p=persistence(raw);assert.equal(p.api.saveHealth.blocked,true,raw);assert.equal(p.api.save(),false);assert.equal(p.storage.get('system-beta-01'),raw);
+}
+const realBoard=persistence(JSON.stringify({points:25,ink:50,penStates:{ballpoint:{board:[],items:{},mahjong:{version:3,targets:['天地玄黃宇宙洪'],hand:['天'],draw:null,wall:['地'],river:[],size:7,done:false}}}}));
+assert.equal(realBoard.api.saveHealth.blocked,false);assert.equal(realBoard.api.s.points,25);

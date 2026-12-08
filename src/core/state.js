@@ -9,7 +9,7 @@ function saveStatus(state,message){
  const node=$('save-status');if(node){node.textContent=message;node.hidden=state==='saved';node.dataset.state=state}
  const tools=$('save-recovery');if(tools)tools.hidden=state==='saved';
 }
-function parseSave(raw){const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid save root');return data}
+function parseSave(raw){const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid save root');return saveSchema.migrate(data,fresh(),books)}
 function loadSave(){
  let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveHealth.blocked=true;saveStatus('blocked','無法讀取本機存檔；目前進度不會覆寫原始資料，請匯出備份。');return fresh()}
  if(raw===null)return fresh();
@@ -25,7 +25,7 @@ if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
 function save(){
  if(saveHealth.blocked)return false;
  try{
-   const raw=JSON.stringify(s);
+   s.saveVersion=saveSchema.version;const raw=JSON.stringify(s);
    if(!saveHealth.backupDone&&saveHealth.lastGood!==null&&saveHealth.lastGood!==raw){
      // Keep the previous session snapshot; never sacrifice the primary write to update the backup.
      try{localStorage.setItem(BACKUP_KEY,saveHealth.lastGood);saveHealth.backupDone=true}catch(e){saveHealth.backupDone=true}
@@ -92,7 +92,7 @@ function refreshInkUI(){
      line.append(name,count);inventory.append(line);
    }
    const grid=typeof renderInventoryGrid==='function'?renderInventoryGrid('bag',boxInventory.bag(s)):document.createElement('div');
-   inventory.append(grid);
+   inventory.append(grid);if(typeof renderInventoryKeyboard==='function')inventory.append(renderInventoryKeyboard());
    const note=document.createElement('small');note.textContent='背包 '+([...s.inkItems,...s.ownedFurniture].filter(q=>q.location==='bag').reduce((n,q)=>n+q.bag[0]*q.bag[1],0))+' / 100 格；書寫檯 '+s.inkItems.filter(q=>q.location==='desk').length+' 件；舊存檔暫存 '+s.inkItems.filter(q=>q.location==='legacy').length+' 件';inventory.append(note);
  }
 }

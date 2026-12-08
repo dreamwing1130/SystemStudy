@@ -266,6 +266,15 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>roomMenu(true));await page.getByRole('button',{name:'背包',exact:true}).click();
    assert.equal(await page.locator('[data-inventory-grid="bag"]').count(),1);
    assert.equal(await page.evaluate(()=>keyboardOptions($('bag-dialog')).some(el=>el.tagName==='SUMMARY')),true);
+   await page.locator('.inventory-keyboard summary').focus();await page.keyboard.press('Enter');
+   assert.equal(await page.locator('.inventory-keyboard').evaluate(el=>el.open),true);
+   await page.getByRole('combobox',{name:'來源容器',exact:true}).focus();
+   await page.keyboard.press('ArrowRight'); // select the open box
+   await page.getByRole('combobox',{name:'移動物品',exact:true}).focus();
+   await page.getByRole('combobox',{name:'目標欄',exact:true}).focus();await page.keyboard.press('ArrowLeft');
+   await page.getByRole('combobox',{name:'目標列',exact:true}).focus();await page.keyboard.press('ArrowLeft');
+   await page.getByRole('button',{name:'確認指定格位移動',exact:true}).focus();await page.keyboard.press('Enter');
+   assert.deepEqual(await page.evaluate(()=>{const q=s.ownedFurniture.find(q=>q.id==='surface-test-0');return [q?.location,q?.x,q?.y]}),['bag',9,9]);
    await page.locator('#bag-close').click();await page.waitForFunction(()=>!active);
    // Force a write failure without damaging the real save; then retry.
    await page.evaluate(()=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota')};try{save()}finally{Storage.prototype.setItem=old}});

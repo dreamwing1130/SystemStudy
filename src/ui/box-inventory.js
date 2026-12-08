@@ -81,3 +81,23 @@ function refreshBoxUI(){
  if(!root.children.length)root.textContent='目前沒有紙箱。';
  const toys=$('portable-inventory');if(!toys)return;toys.replaceChildren();for(const q of s.ownedFurniture.filter(q=>q.location==='bag'&&q.kind!=='box'&&boxWorld.shape(q))){const item=document.createElement('details');const head=document.createElement('summary');head.textContent=q.name;item.append(head);if(s.room==='study')appendPortableGrid(item,q);else item.append('回到書房後可放置。');toys.append(item)}if(!toys.children.length)toys.textContent='目前沒有可放置的玩具。';
 }
+
+// Exact-coordinate alternative to drag: all fields are reachable with the game's keyboard controls.
+function renderInventoryKeyboard(){
+ const root=document.createElement('details');root.className='inventory-keyboard';
+ const head=document.createElement('summary');head.textContent='指定格位移動（鍵盤）';root.append(head);
+ const fields=document.createElement('div');fields.className='inventory-keyboard-fields';root.append(fields);
+ const boxes=()=>s.ownedFurniture.filter(q=>q.location==='bag'&&containerRules.active(q));
+ const options=()=>[{id:'bag',name:'背包'},...boxes().map(q=>({id:q.id,name:q.name}))];
+ function field(label){const wrap=document.createElement('label');wrap.textContent=label;const el=document.createElement('select');el.setAttribute('aria-label',label);wrap.append(el);fields.append(wrap);return el}
+ const from=field('來源容器'),item=field('移動物品'),to=field('目的容器'),x=field('目標欄'),y=field('目標列');
+ function fill(el,values){const prior=el.value;el.replaceChildren();for(const v of values){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;el.append(o)}if(values.some(v=>String(v.id)===prior))el.value=prior}
+ const note=document.createElement('p');note.setAttribute('role','status');const move=document.createElement('button');move.type='button';move.textContent='確認指定格位移動';root.append(note,move);
+ function validate(){const ok=!!item.value&&boxInventory.transact(s,from.value,to.value,item.value,Number(x.value),Number(y.value),false);move.disabled=!ok;note.textContent=ok?'可放置':'不可放置：空間不足、重疊或容器限制'}
+ function source(){fill(item,(boxInventory.grid(s,from.value)?.items||[]).map(q=>({id:q.id,name:q.name||inkLabels[q.type]||q.id})));validate()}
+ function dest(){const c=boxInventory.grid(s,to.value);fill(x,Array.from({length:c?.width||0},(_,i)=>({id:i,name:i+1})));fill(y,Array.from({length:c?.height||0},(_,i)=>({id:i,name:i+1})));validate()}
+ fill(from,options());fill(to,options());source();dest();
+ from.onchange=source;to.onchange=dest;item.onchange=x.onchange=y.onchange=validate;
+ move.onclick=()=>{const ok=boxInventory.transact(s,from.value,to.value,item.value,Number(x.value),Number(y.value),true);if(ok){save();refreshInkUI();const next=$('ink-inventory').querySelector('.inventory-keyboard');if(next){next.open=true;keyboardFocus(next.querySelector('summary'))}}$('box-status').textContent=ok?'已移動物品。':'無法放置，物品仍在原處。'};
+ return root;
+}
