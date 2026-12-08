@@ -64,7 +64,7 @@ function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.
 function setSpaceRoom(next,restoring=false){
  if(next!=='stationery'&&next!=='study')return;
  if(!restoring&&next===s.room)return;
- finishGridStep();keys.clear();jx=jy=0;pointer=null;near=null;
+ resetMovementInput();near=null;
  if(next==='stationery'){
    if(!s.spaceSigned){$('status').textContent='請先簽署虛擬空間協議。';return}
    resizeSpaceRoom(32);px=floor.x+16*GRID;py=floor.y+29*GRID;
@@ -73,7 +73,7 @@ function setSpaceRoom(next,restoring=false){
    resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
    furniture.splice(0,furniture.length,...studyFurniture);
  }
- playerFacing='up';s.room=next;save();if(typeof syncRoomMenu==='function')syncRoomMenu();
+ playerFacing='up';s.room=next;safeSpawn(px,py);save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
 if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);
 else s.room='study';

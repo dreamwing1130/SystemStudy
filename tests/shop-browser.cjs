@@ -257,6 +257,20 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(q=>q.instanceId==='study-lamp-floor-001').col]),[50,6]);
    await page.reload({waitUntil:'load'});
    assert.deepEqual(await page.evaluate(()=>[s.points,furniture.find(q=>q.instanceId==='study-lamp-floor-001').col]),[50,6]);
+   // Returning to a room with an occupied former spawn must choose a collision-free point.
+   await page.evaluate(()=>{const f=furniture.find(q=>q.instanceId==='study-lamp-floor-001');Object.assign(f,{col:7,row:12,x:floor.x+7*GRID,y:floor.y+12*GRID});saveFurniture();setSpaceRoom('stationery');setSpaceRoom('study')});
+   assert.equal(await page.evaluate(()=>collision(px,py)),false);
+   await page.evaluate(()=>{grabHeld=true;grabbed=furniture[0];keys.add('ArrowUp');jx=1;jy=1;window.dispatchEvent(new Event('blur'))});
+   assert.deepEqual(await page.evaluate(()=>[grabHeld,grabbed,keys.size,jx,jy]),[false,null,0,0,0]);
+   await page.reload({waitUntil:'load'});
+   await page.evaluate(()=>roomMenu(true));await page.getByRole('button',{name:'背包',exact:true}).click();
+   assert.equal(await page.locator('[data-inventory-grid="bag"]').count(),1);
+   assert.equal(await page.evaluate(()=>keyboardOptions($('bag-dialog')).some(el=>el.tagName==='SUMMARY')),true);
+   await page.locator('#bag-close').click();await page.waitForFunction(()=>!active);
+   // Force a write failure without damaging the real save; then retry.
+   await page.evaluate(()=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota')};try{save()}finally{Storage.prototype.setItem=old}});
+   assert.equal(await page.locator('#save-recovery').isVisible(),true);
+   await page.locator('#save-retry').click();assert.equal(await page.locator('#save-recovery').isVisible(),false);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

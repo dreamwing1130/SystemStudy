@@ -47,7 +47,7 @@ const deploymentWorld=(()=>{
      updates.push({f,live,item});
    }
    for(const {f,live,item} of updates){Object.assign(live,{col:f.col,row:f.row,x:f.x,y:f.y,rotation:f.rotation||0,space:f.space,baseSpace:f.baseSpace,cols:f.cols,rows:f.rows,w:f.w,h:f.h});if(item)Object.assign(item,{col:f.col,row:f.row,rotation:f.rotation||0})}
-   s.points-=cost;cancel();boxWorld.sync();px=floor.x+floor.cols/2*GRID;py=floor.y+(floor.rows-.5)*GRID;playerFacing='up';near=null;saveFurniture();
+   s.points-=cost;cancel();boxWorld.sync();safeSpawn(floor.x+floor.cols/2*GRID,floor.y+(floor.rows-.5)*GRID);playerFacing='up';near=null;saveFurniture();
    return {ok:true,charged:cost};
  }
  function commitDelivery(){
@@ -56,7 +56,7 @@ const deploymentWorld=(()=>{
    const added=draft.items.filter(f=>draft.pending.some(q=>q.id===key(f)));
    // Stage box awards against a copy; no packaging or furniture is lost on failure.
    const next=JSON.parse(JSON.stringify(s));for(const f of added){if(!boxInventory.grant(next,f.sizeClass==='large'?'large':'normal'))return {ok:false,reason:'space'};next.deliveredFurniture.push({id:f.deliveryId,catalogId:f.catalogId,col:f.col,row:f.row,rotation:f.rotation||0});next.pendingFurniture=next.pendingFurniture.filter(q=>q.id!==f.deliveryId)}
-   Object.assign(s,next);studyFurniture.push(...added);cancel();setSpaceRoom('study');px=floor.x+floor.cols/2*GRID;py=floor.y+(floor.rows-.5)*GRID;playerFacing='up';save();return {ok:true,charged:0};
+   Object.assign(s,next);studyFurniture.push(...added);cancel();setSpaceRoom('study');safeSpawn(floor.x+floor.cols/2*GRID,floor.y+(floor.rows-.5)*GRID);playerFacing='up';save();return {ok:true,charged:0};
  }
  return {cost,key,start,startDelivery,items,movable,changed,valid,canMove,move,rotate,cancel,commit,get delivery(){return !!draft?.delivery},get active(){return !!draft}};
 })();

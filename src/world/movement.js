@@ -1,7 +1,16 @@
 const PLAYER_COLLISION={width:2,depth:1};
 function exitAligned(x){return Math.abs(x-(floor.x+floor.cols*GRID/2))<=GRID/2+1e-7}
 function collision(x,y){const hx=PLAYER_COLLISION.width*GRID/2,hy=PLAYER_COLLISION.depth*GRID/2;const eps=1e-7;return x<floor.x+hx-eps||x>floor.x+floor.cols*GRID-hx+eps||y<floor.y+hy-eps||y>floor.y+floor.rows*GRID-hy+(exitAligned(x)?GRID:0)+eps||furniture.some(f=>furnitureGeometry.actorBlocks(f,{x:x-hx,y:y-hy,w:hx*2,h:hy*2},GRID))}
-if(collision(px,py)){outer:for(let row=0;row<floor.rows;row++)for(let col=0;col<floor.cols;col++){const x=floor.x+(col+1)*GRID,y=floor.y+(row+.5)*GRID;if(!collision(x,y)){px=x;py=y;break outer}}}
+// Use the same actor collision rules for all spawn paths, after furniture is loaded.
+function safeSpawn(x=floor.x+floor.cols*GRID/2,y=floor.y+(floor.rows-3)*GRID){
+ const preferred={x,y};
+ const cells=[preferred];
+ for(let row=0;row<floor.rows;row++)for(let col=1;col<floor.cols;col++)cells.push({x:floor.x+col*GRID,y:floor.y+(row+.5)*GRID});
+ cells.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ const spot=cells.find(q=>!collision(q.x,q.y));
+ if(!spot){$('room-hint').textContent='沒有安全出生格，請使用空間部署調整家具。';return false}
+ px=spot.x;py=spot.y;return true;
+}
 let stepDistance=0,lastBump=-Infinity,gridStep=null,lastTickTime=null;
 function contactFraction(x,y,dx,dy){
 const hx=PLAYER_COLLISION.width*GRID/2,hy=PLAYER_COLLISION.depth*GRID/2;

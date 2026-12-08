@@ -40,7 +40,7 @@ assert.equal(fresh.inkTotal(),100);
 // The room switch must be reversible without replacing the saved study objects.
 const furniture=[{name:'書櫃',x:10}];
 const worldState={room:'study',spaceSigned:true,storeCart:{},points:20,inks:{ballpoint:0,fountain:0,quill:0,brush:0,typewriter:0,universal:100}};
-const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{},keys:new Set(),jx:0,jy:0,pointer:null,near:null,px:150,py:200,finishGridStep:()=>{},save:()=>{},syncRoomMenu:()=>{},document:dom});
+const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{},keys:new Set(),jx:0,jy:0,pointer:null,near:null,px:150,py:200,finishGridStep:()=>{},resetMovementInput:()=>{},safeSpawn:()=>true,save:()=>{},syncRoomMenu:()=>{},document:dom});
 vm.runInContext(catalogSrc+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,11);
@@ -120,3 +120,16 @@ for(const p of scripts)assert.ok(fs.existsSync(path.join(root,p)),p);
 assert.ok(scripts.indexOf('src/world/shop-world.js')>scripts.indexOf('src/world/movement.js'));
 assert.ok(scripts.indexOf('src/world/shop-world.js')<scripts.indexOf('src/ui/dialogs.js'));
 console.log('OK: legacy save, six inks, refund sources, stationery scene, catalog, HTML wiring');
+
+// Save errors must be observable and corrupt primary data must never be overwritten automatically.
+function persistence(raw,fail=false){
+ const storage=new Map(raw===null?[]:[['system-beta-01',raw]]);
+ const ctx=vm.createContext({document:dom,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');storage.set(k,v)}},console});
+ vm.runInContext(stateSrc+'\nglobalThis.persistenceApi={s,save,saveHealth};',ctx);return {api:ctx.persistenceApi,storage};
+}
+const corrupt=persistence('{bad JSON');
+assert.equal(corrupt.api.saveHealth.blocked,true);assert.equal(corrupt.api.save(),false);assert.equal(corrupt.storage.get('system-beta-01'),'{bad JSON');
+const quota=persistence(null,true);assert.equal(quota.api.save(),false);assert.equal(quota.api.saveHealth.state,'failed');
+const validRaw=JSON.stringify({points:72,ink:50,inv:{},unlocked:[0],pos:[1,0,0],selected:0});
+const healthy=persistence(validRaw);healthy.api.s.points=80;assert.equal(healthy.api.save(),true);assert.equal(healthy.storage.get('system-beta-01-backup'),validRaw);assert.equal(JSON.parse(healthy.storage.get('system-beta-01')).points,80);assert.equal(healthy.api.saveHealth.state,'saved');
+console.log('OK save health and non-destructive recovery');

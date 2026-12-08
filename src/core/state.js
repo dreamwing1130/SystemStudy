@@ -1,7 +1,46 @@
 
 
 const books=[{name:'新手系統使用手冊',lines:['歡迎來到屬於你的書房','打開書寫台取字','字材會存放在文件夾中','集齊文字即可書寫正文','墨水可在文具店內購買','系統日記記載生活點滴','願你在此找到片刻安寧']},{name:'系統日記',lines:['今天終於有自己的房間','宿主還沒有睜開過眼睛','我想先為自己泡一杯茶','也許安靜就是一種幸福','窗外沒有風也沒有雨','我開始閱讀千字文了']},{name:'千字文',lines:['天地玄黃宇宙洪荒','日月盈昃辰宿列張','寒來暑往秋收冬藏','閏餘成歲律呂調陽','雲騰致雨露結為霜','金生麗水玉出崑岡','劍號巨闕珠稱夜光','果珍李柰菜重芥薑']}];
-const fresh=()=>({points:20,inks:{universal:100,ballpoint:0,fountain:0,quill:0,brush:0,typewriter:0},room:'study',storeCart:{},total:0,inv:{},unlocked:[0],pos:[1,0,0],selected:0,day:'',bought:[0,0,0],free:false});let s;try{s=JSON.parse(localStorage.getItem('system-beta-01'))||fresh()}catch{s=fresh()}if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;const $=id=>document.getElementById(id);const save=()=>{try{localStorage.setItem('system-beta-01',JSON.stringify(s))}catch{}};function normalizeGlyphs(t){return t.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/。/g,'.').replace(/　/g,' ')}
+const fresh=()=>({points:20,inks:{universal:100,ballpoint:0,fountain:0,quill:0,brush:0,typewriter:0},room:'study',storeCart:{},total:0,inv:{},unlocked:[0],pos:[1,0,0],selected:0,day:'',bought:[0,0,0],free:false});const $=id=>document.getElementById(id);
+const SAVE_KEY='system-beta-01',BACKUP_KEY=SAVE_KEY+'-backup';
+const saveHealth={state:'loading',message:'',blocked:false,original:null,lastGood:null,backupDone:false};
+function saveStatus(state,message){
+ Object.assign(saveHealth,{state,message});
+ const node=$('save-status');if(node){node.textContent=message;node.hidden=state==='saved';node.dataset.state=state}
+ const tools=$('save-recovery');if(tools)tools.hidden=state==='saved';
+}
+function parseSave(raw){const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid save root');return data}
+function loadSave(){
+ let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveHealth.blocked=true;saveStatus('blocked','無法讀取本機存檔；目前進度不會覆寫原始資料，請匯出備份。');return fresh()}
+ if(raw===null)return fresh();
+ try{const data=parseSave(raw);saveHealth.lastGood=raw;return data}catch(e){
+   saveHealth.original=raw;saveHealth.blocked=true;
+   let backup=null;try{const candidate=localStorage.getItem(BACKUP_KEY);if(candidate!==null)backup=parseSave(candidate)}catch{}
+   saveStatus('blocked',backup?'原始存檔異常，已載入備份供檢視；自動存檔暫停。':'原始存檔異常，自動存檔暫停；原始資料未被覆寫。');
+   return backup||fresh();
+ }
+}
+let s=loadSave();
+if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
+function save(){
+ if(saveHealth.blocked)return false;
+ try{
+   const raw=JSON.stringify(s);
+   if(!saveHealth.backupDone&&saveHealth.lastGood!==null&&saveHealth.lastGood!==raw){
+     // Keep the previous session snapshot; never sacrifice the primary write to update the backup.
+     try{localStorage.setItem(BACKUP_KEY,saveHealth.lastGood);saveHealth.backupDone=true}catch(e){saveHealth.backupDone=true}
+   }
+   localStorage.setItem(SAVE_KEY,raw);saveHealth.lastGood=raw;saveStatus('saved','已儲存');return true;
+ }catch(e){saveStatus('failed','存檔失敗！目前進度尚未保存，請匯出備份或重試。');return false}
+}
+function exportLocalSave(original=false){
+ const raw=original?saveHealth.original:JSON.stringify(s,null,2);if(raw===null)return;
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=original?'systemstudy-original-save.json':'systemstudy-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+if($('save-export'))$('save-export').onclick=()=>exportLocalSave();
+if($('save-original'))$('save-original').onclick=()=>{if(saveHealth.original!==null)exportLocalSave(true);else if(saveHealth.lastGood!==null){saveHealth.original=saveHealth.lastGood;exportLocalSave(true)}};
+if($('save-retry'))$('save-retry').onclick=()=>{if(!saveHealth.blocked)save();else saveStatus('blocked','原始存檔已保護；請先匯出原始資料及目前進度，等待存檔修復。')};
+function normalizeGlyphs(t){return t.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/。/g,'.').replace(/　/g,' ')}
 const materialChars=t=>Array.from(normalizeGlyphs(t)).filter(c=>!(/\s/.test(c)));
 
 /* Beta 0.20.0: six independent supplies. Old saves migrate their single ink
@@ -39,11 +78,11 @@ function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(co
 function inkRefundSources(sources){for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=s.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q=inkNew(k,0);if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))q.location='legacy';s.inkItems.push(q);if(s.emptyInkPending?.[k]>0)s.emptyInkPending[k]--}q.amount++}inkSync();refreshInkUI()}
 function inkSummary(){return '萬能 '+s.inks.universal+' / 總 '+inkTotal()}
 function refreshInkUI(){
- if(typeof refreshBoxUI==='function')refreshBoxUI();
  const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');
  if(el)el.textContent=inkSummary();
  if(menu)menu.textContent=inkSummary();
- if(inventory){
+ if(inventory&&$('bag-dialog')?.open){
+   if(typeof refreshBoxUI==='function')refreshBoxUI();
    inventory.replaceChildren();
    const labels={ballpoint:'原子筆替芯',fountain:'鋼筆墨水管',quill:'羽毛筆玻璃墨水瓶',brush:'毛筆墨條',typewriter:'打字機色帶',universal:'萬能墨水'};
    for(const type of INK_TYPES){

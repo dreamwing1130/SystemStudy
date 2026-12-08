@@ -30,3 +30,5 @@ const boxWorld=(()=>{
  return {shape,projection,sync,valid,place,pickup};
 })();
 boxWorld.sync();
+// Initial load must include portable ground objects before checking the player.
+if(collision(px,py))safeSpawn(px,py);
