@@ -110,7 +110,11 @@ function takeInkTransaction(type,count){return mutateGame('ink.take',['ink','inv
 function inkTake(type,count){const sources=takeInkTransaction(type,count);if(sources)refreshInkUI();return sources}
 function inkSpend(type,count){return inkTake(type,count)!==null}
 function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(count)||count<1)return false;if(!inkCanCarry([[type,count]]))return false;for(let n=count;n>0;n-=50){const q=inkNew(type,Math.min(50,n));inkPlace([...s.inkItems,...s.ownedFurniture],q);s.inkItems.push(q)}inkSync();refreshInkUI();return true}
-function inkRefundSources(sources){for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=s.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q=inkNew(k,0);if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))q.location='legacy';s.inkItems.push(q);if(s.emptyInkPending?.[k]>0)s.emptyInkPending[k]--}q.amount++}inkSync();refreshInkUI()}
+function refundInkState(state,sources){
+ for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=state.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q={id:'ink-'+(++state.inkSerial),type:k,amount:0,location:'bag',bag:[1,2]};if(!inkPlace([...state.inkItems,...state.ownedFurniture],q))q.location='legacy';state.inkItems.push(q);if(state.emptyInkPending?.[k]>0)state.emptyInkPending[k]--}q.amount++}
+ inkRules.sync(state);return true;
+}
+function inkRefundSources(sources){mutateGame('ink.refund',['ink','inventory'],state=>refundInkState(state,sources));refreshInkUI()}
 function inkSummary(){const n=inkRules.totals(s);return '萬能 '+n.universal+' / 總 '+Object.values(n).reduce((a,b)=>a+b,0)}
 function refreshInkUI(){
  const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');

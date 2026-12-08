@@ -21,6 +21,41 @@ function bootState(saved){
   vm.runInContext(stateSrc+'\nglobalThis.testApi={s,inkAvailable,inkTotal,inkTake,inkSpend,inkGrant,inkRefundSources,inkSummary};',context);
   return context.testApi;
 }
+// Compound pen commands use actual ink rules and reject stale boards.
+const penContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console});
+vm.runInContext(stateSrc+'\n'+read('src/gameplay/glyph-rules.js')+'\n'+read('src/gameplay/ballpoint.js')+'\nglobalThis.api={s,collectTypingGlyphs,discardMahjong,claimMahjong,winMahjong,toggleMahjongOption,restartMahjong};',penContext);
+const pen=penContext.api;
+assert.equal(pen.collectTypingGlyphs(pen.s,['天','地']).join(','),'天,地');
+assert.equal(pen.s.inks.universal,98);
+assert.equal(pen.s.inv['天'],1);
+const board={hand:['天'],draw:'地',wall:['玄'],river:[],done:false};
+pen.s.penStates={ballpoint:{mahjong:board}};
+assert.equal(pen.discardMahjong(pen.s,board,-1),false);
+assert.equal(pen.discardMahjong(pen.s,{...board},0),false);
+assert.equal(pen.discardMahjong(pen.s,board,0),true);
+assert.equal(board.hand[0],'地');assert.equal(board.draw,'玄');assert.equal(board.river[0],'天');
+const claim={hand:['天','天','天','天','地','玄','黃'],draw:'宇',wall:['宙','洪','荒','日'],river:[],size:7,done:false};
+pen.s.penStates.ballpoint.mahjong=claim;
+assert.equal(pen.claimMahjong(pen.s,claim,'天',4),true);
+assert.equal(pen.s.inv['天'],9);
+assert.equal(pen.s.inks.universal,94);
+const rejected=JSON.stringify(pen.s);
+assert.equal(pen.claimMahjong(pen.s,claim,'天',3),false);
+assert.equal(JSON.stringify(pen.s),rejected);
+const win={hand:Array(7).fill('地'),draw:'天',targets:['地地地地地地地'],done:false};
+pen.s.penStates.ballpoint.mahjong=win;
+assert.equal(pen.winMahjong(pen.s,win,win.targets[0]),true);
+assert.equal(pen.s.inv['地'],29);
+assert.equal(pen.s.inks.universal,87);
+assert.equal(win.done,true);
+assert.equal(pen.winMahjong(pen.s,win,win.targets[0]),false);
+const owner=pen.s.penStates.ballpoint;
+assert.equal(pen.toggleMahjongOption(pen.s,owner,'autoSort'),true);
+assert.equal(owner.autoSort,false);
+assert.equal(pen.toggleMahjongOption(pen.s,owner,'invalid'),false);
+assert.equal(pen.restartMahjong(pen.s,claim,()=>null),false);
+assert.equal(pen.restartMahjong(pen.s,win,()=>board),true);
+assert.equal(owner.mahjong,board);
 // Old save migration: never discard progress, old plain ink becomes universal once.
 let a=bootState({points:27,ink:73,total:9,inv:{天:2},unlocked:[0,1],pos:[1,0,0],furniturePositions:{"書櫃":{col:10,row:0}}});
 assert.equal(a.s.points,27);assert.equal(a.s.inks.universal,73);assert.equal(a.s.inks.ballpoint,0);
@@ -183,6 +218,14 @@ console.log('OK single bootstrap and legacy pair save compatibility');
 // Pure transaction regression: explicit state, no DOM or localStorage.
 const inkRules=require('../src/gameplay/ink-rules.js');
 const bookRules=require('../src/gameplay/book-rules.js');
+const selection={selected:0,unlocked:[0,2],shelfTutorialDone:false};
+assert.equal(bookRules.select(selection,1,true),false);
+assert.equal(selection.selected,0);
+assert.equal(bookRules.select(selection,0,true),true);
+assert.equal(selection.shelfTutorialDone,true);
+assert.equal(bookRules.select(selection,0,true),false);
+assert.equal(bookRules.select(selection,2),true);
+assert.equal(selection.selected,2);
 function inkFixture(){return {inks:{universal:999},inkItems:[
  {id:'a',type:'typewriter',amount:3,location:'desk'},
  {id:'b',type:'typewriter',amount:1,location:'desk'},

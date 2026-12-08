@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.16
+# Source layout · Beta 0.25.17
 
 No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 

@@ -18,6 +18,12 @@ const bookRules=(()=>{
    for(let i=1;i<books.length;i++)if(!state.unlocked.includes(i)&&has(state,countGlyphs(books[i].name))){state.unlocked.push(i);state.points+=5;added.push(i)}
    return added;
  }
- return {has,writeLine,exchange,unlock};
+ function select(state,index,markTutorial=false){
+   if(!Number.isInteger(index)||!state.unlocked.includes(index))return false;
+   const tutorial=markTutorial&&index===0&&!state.shelfTutorialDone;
+   if(state.selected===index&&!tutorial)return false;
+   state.selected=index;if(tutorial)state.shelfTutorialDone=true;return true;
+ }
+ return {has,writeLine,exchange,unlock,select};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;
