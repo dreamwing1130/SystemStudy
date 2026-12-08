@@ -1,4 +1,6 @@
-let detailGlyph=null;function showGlyph(c){detailGlyph=c;$('inventory').hidden=c!==null;$('glyph-detail').hidden=c===null;if(c!==null){const n=s.inv[c]||0;$('glyph-detail-title').textContent='字材「'+c+'」';$('glyph-detail-count').textContent='持有 '+n+' 個';$('glyph-exchange').disabled=n<5}}function render({pen=true}={}){daily();notebookState();preparePenState();renderEconomyView({pen});save({ifChanged:true})}
+let detailGlyph=null;function showGlyph(c){detailGlyph=c;$('inventory').hidden=c!==null;$('glyph-detail').hidden=c===null;if(c!==null){const n=s.inv[c]||0;$('glyph-detail-title').textContent='字材「'+c+'」';$('glyph-detail-count').textContent='持有 '+n+' 個';$('glyph-exchange').disabled=n<5}}function prepareEconomyState(){daily();notebookState();preparePenState()}
+// Compatibility command for legacy callers; pure refreshes use renderEconomyView.
+function render(options={}){prepareEconomyState();renderEconomyView(options);save({ifChanged:true})}
 // View-only data presentation. Mutations are prepared by the caller.
 const economyViewCache={shelf:null,paper:null,needed:null,glyphs:null};
 function setText(id,value){const el=$(id),text=String(value);if(el.textContent!==text)el.textContent=text}
@@ -76,7 +78,7 @@ $('notebook-write').onclick=()=>{
  notebookState();
  const q=mutateGame('notebook.write',['notebook','ink','inventory','points'],writeNotebookEntry,{persistence:'immediate'});
  if(!q)return;
- notebookPage=-1;render();
+ notebookPage=-1;renderEconomyView();
  $('notebook-status').textContent='已寫入筆記，消耗 '+q.cost+' 滴墨水，獲得 '+q.reward+' 積分。';penSfx('collect');
 };
 
