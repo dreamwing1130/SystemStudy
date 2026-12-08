@@ -8,7 +8,15 @@ const helpers={
  shuffleCards:chars=>chars.reverse(),
  makeChainBoard:chars=>chars
 };
-const game={};
+const game={pen:'ballpoint'};
+assert.equal(rules.supports('fountain'),true);
+assert.equal(rules.supports('unknown'),false);
+assert.equal(rules.select(game,'unknown'),false);
+assert.equal(game.pen,'ballpoint');
+assert.equal(rules.select(game,'fountain'),true);
+assert.equal(game.pen,'fountain');
+assert.equal(rules.select(game,'fountain'),false);
+
 const fountain=rules.prepare(game,'fountain',['天','地'],helpers);
 assert.equal(fountain.layoutVersion,2);
 assert.deepEqual(fountain.board,['地','天']);
