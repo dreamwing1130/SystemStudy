@@ -11,8 +11,8 @@ const stationeryCatalog=[
 const toyProducts=furnitureCatalog.entries.filter(g=>g.category==='toy').map(g=>({id:g.id,name:g.name,bag:[...g.bag],price:g.price,category:'toys',description:'實體玩具 · 背包 '+g.bag.join('×')+' 格'}));
 stationeryCatalog.push(...toyProducts);
 // Plan all placements before changing points, inventory or serials.
-function planStorePurchase(cart){
- const items=[...s.inkItems,...s.ownedFurniture].map(q=>({...q})), grants=[];
+function planStorePurchase(cart,state=s){
+ const items=[...state.inkItems,...state.ownedFurniture].map(q=>({...q})), grants=[];
  for(const g of [...cart.filter(g=>g.ink),...cart.filter(g=>!g.ink)]){
    for(let i=0;i<g.quantity;i++){
      const q=g.ink?{type:g.ink,amount:g.amount,location:'bag',bag:[1,2]}:{location:'bag',bag:g.bag,catalogId:g.id,name:g.name};
@@ -22,19 +22,20 @@ function planStorePurchase(cart){
  }
  return grants;
 }
-function commitStorePurchase(){
- const cart=stationeryCartItems(),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
- if(!cart.length||total>s.points)return {ok:false,reason:'balance'};
- const planned=planStorePurchase(cart);
+function commitStorePurchase(){return mutateGame('shop.purchase',['points','ink','inventory','cart'],commitStorePurchaseCommand,{accepted:result=>result.ok,persistence:'immediate'})}
+function commitStorePurchaseCommand(state){
+ const cart=stationeryCartItems(state),total=cart.reduce((n,g)=>n+g.price*g.quantity,0);
+ if(!cart.length||total>state.points)return {ok:false,reason:'balance'};
+ const planned=planStorePurchase(cart,state);
  if(!planned)return {ok:false,reason:'space'};
- let serial=s.inkSerial;
- const inks=[...s.inkItems],toys=[...s.ownedFurniture],history=[...new Set(Array.isArray(s.furnitureHistory)?s.furnitureHistory:[])];
+ let serial=state.inkSerial;
+ const inks=[...state.inkItems],toys=[...state.ownedFurniture],history=[...new Set(Array.isArray(state.furnitureHistory)?state.furnitureHistory:[])];
  for(const q of planned){
    if(q.type)inks.push({...q,id:'ink-'+(++serial)});
    else {toys.push({...q,id:'toy-'+(++serial)});if(!history.includes(q.catalogId))history.push(q.catalogId)}
  }
- Object.assign(s,{inkItems:inks,ownedFurniture:toys,furnitureHistory:history,inkSerial:serial,points:s.points-total,storeCart:{}});
- inkSync();save();
+ Object.assign(state,{inkItems:inks,ownedFurniture:toys,furnitureHistory:history,inkSerial:serial,points:state.points-total,storeCart:{}});
+ inkRules.sync(state);if(!gameStore)save();
  return {ok:true,total};
 }
 
@@ -61,23 +62,30 @@ const stationeryFurnitureSpecs=[
 const studyFurniture=furniture;
 const stationeryFurniture=stationeryFurnitureSpecs.map(f=>({...f,sizeClass:'fixed',ids:[],x:floor.x+f.col*GRID,y:floor.y+f.row*GRID,w:f.cols*GRID,h:f.rows*GRID}));
 const sceneFurniture=sceneFurnitureRules.create(studyFurniture,stationeryFurniture);
-function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.right=floor.x+size*GRID+14;bounds.bottom=floor.y+size*GRID+GRID+12}
+let sceneManager=null;
+function installSceneManager(create,definitions){
+ sceneManager=create({definitions,collections:sceneFurniture,canEnter:def=>!def.requiresAgreement||!!s.spaceSigned,
+   apply(def,items){
+     resetMovementInput();near=null;
+     floor.cols=def.cols;floor.rows=def.rows;wall.cols=def.cols;wall.rows=def.wallRows;
+     bounds.right=floor.x+def.cols*GRID+14;bounds.bottom=floor.y+def.rows*GRID+GRID+12;
+     px=floor.x+def.spawn[0]*GRID;py=floor.y+def.spawn[1]*GRID;
+     furniture=items;playerFacing='up';s.room=def.id;safeSpawn(px,py);
+   },
+   release(){if(typeof worldRenderer!=='undefined')worldRenderer?.release()}
+ });
+ return sceneManager;
+}
 function setSpaceRoom(next,restoring=false){
  if(next!=='stationery'&&next!=='study')return;
  if(!restoring&&next===s.room)return;
- resetMovementInput();near=null;
- if(next==='stationery'){
-   if(!s.spaceSigned){$('status').textContent='請先簽署虛擬空間協議。';return}
-   resizeSpaceRoom(32);px=floor.x+16*GRID;py=floor.y+29*GRID;
-   furniture=sceneFurniture.select('stationery');
- }else{
-   resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
-   furniture=sceneFurniture.select('study');
- }
- playerFacing='up';s.room=next;safeSpawn(px,py);if(!restoring)save();if(typeof syncRoomMenu==='function')syncRoomMenu();
+ if(next==='stationery'&&!s.spaceSigned){$('status').textContent='請先簽署虛擬空間協議。';return}
+ const changed=typeof mutateGame==='function'?mutateGame('scene.transition',['scene','furniture'],()=>sceneManager.transition(next,{force:restoring})):sceneManager.transition(next,{force:restoring});
+ if(!changed)return;
+ if(!restoring)save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
 function initializeRoom(){if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);else {s.room='study';furniture=sceneFurniture.select('study')}boxWorld.sync();if(collision(px,py))safeSpawn(px,py)}
-function stationeryCartItems(){return stationeryCatalog.map(g=>({...g,quantity:Math.max(0,Math.min(99,Math.floor(+s.storeCart[g.id]||0)))})).filter(g=>g.quantity>0)}
+function stationeryCartItems(state=s){return stationeryCatalog.map(g=>({...g,quantity:Math.max(0,Math.min(99,Math.floor(+state.storeCart[g.id]||0)))})).filter(g=>g.quantity>0)}
 function stationeryCartTotal(){return stationeryCartItems().reduce((n,g)=>n+g.price*g.quantity,0)}
 function stationeryChangeCart(id,delta){
  const g=stationeryCatalog.find(x=>x.id===id);if(!g)return;

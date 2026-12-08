@@ -15,4 +15,4 @@ const gameBootstrap=(()=>{
  }
  return {start,get started(){return started}};
 })();
-gameBootstrap.start();
+

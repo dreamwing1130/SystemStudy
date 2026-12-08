@@ -30,10 +30,11 @@ const deploymentWorld=(()=>{
    if(!valid(next))return false;draft.items=next;return true;
  }
  function cancel(){draft=null}
- function commit(){
+ function commit(){return mutateGame('furniture.deploy',['furniture','inventory','points'],commitCommand,{accepted:r=>r.ok&&r.changed!==false})}
+ function commitCommand(){
    if(draft?.delivery)return commitDelivery();
    if(!draft||s.room!=='study')return {ok:false,reason:'room'};
-   if(!changed()){cancel();return {ok:true,charged:0}}
+   if(!changed()){cancel();return {ok:true,charged:0,changed:false}}
    if(!valid(draft.items))return {ok:false,reason:'layout'};
    if(s.points<cost)return {ok:false,reason:'balance'};
    // Verify all source instances before changing anything.

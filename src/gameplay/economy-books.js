@@ -47,7 +47,7 @@ function renderEconomyView({pen=true}={}){
 }
 
 $('write').onclick=()=>{
- const result=bookRules.writeLine(s,books,counts);if(!result)return;
+ const result=mutateGame('book.write',['books','glyphs','points'],state=>bookRules.writeLine(state,books,counts));if(!result)return;
  const {earned,completed}=result;
  $('status').textContent=completed?'完本！獲得 '+earned+' 書寫積分及 10 完本積分。':'成功書寫一行，獲得 '+earned+' 積分。';
  render();

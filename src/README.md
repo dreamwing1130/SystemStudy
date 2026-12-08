@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.13
+# Source layout · Beta 0.25.15
 
 No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 
@@ -18,3 +18,5 @@ Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. CI is not
 Art: src/data/art-manifest.js defines art-only paths, revisions, directions and pixel anchors; world/furniture-sprites.js composes sprite layers and falls back to procedural drawing. tools/validate-art.cjs validates manifest records; tools/convert-art.py produces non-destructive derivatives. Performance: core/performance-monitor.js is opt-in; tests/geometry-performance.cjs produces synthetic Node timings, not device FPS.
 
 World performance: geometry caches layout records, spatial buckets, depth order and under-furniture relationships; movement queries swept regions then applies exact collision. The world loop runs RAF while moving/animated, otherwise a 100 ms legacy-state watchdog; hidden tabs suspend it. Asset cache has a 48 MiB estimated decoded budget, excluding currently pinned assets, and background canvases are explicitly released on replacement.
+
+Native ES modules: `main.mjs` is the sole startup caller, imports the explicit-state GameStore, scene definitions, SceneManager, camera projection and renderer contract. Existing classic scripts remain as a compatibility adapter; load them before main.mjs. New modules should not reference global game data or DOM. Store commands validate before mutation; domain revisions are published on accepted commands, critical purchases use immediate persistence, and compound pen operations keep caller-owned saves. The Canvas backend still reads legacy drawing helpers; the renderer interface is a migration boundary, not a fully portable backend yet.

@@ -21,6 +21,10 @@ function loadSave(){
  }
 }
 let s=loadSave();
+let gameStore=null;
+function installGameStore(create){gameStore=create(s,{persist:()=>save(),onListenerError:error=>console.error('GameStore listener',error)});return gameStore}
+// Compatibility boundary for legacy commands and isolated VM tests.
+function mutateGame(label,domains,command,options){return gameStore?gameStore.transact(label,domains,command,options):command(s)}
 if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen='ballpoint';
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
 const saveScheduler=saveSchedulerRules.create(writeSave,{schedule:(fn,ms)=>setTimeout(fn,ms),cancel:id=>clearTimeout(id)});
@@ -102,7 +106,8 @@ if(!s.storeCart||typeof s.storeCart!=='object'||Array.isArray(s.storeCart))s.sto
 if(s.room!=='stationery')s.room='study';
 function inkTotal(){return Object.values(inkRules.totals(s)).reduce((a,b)=>a+b,0)}
 function inkAvailable(type){return inkRules.available(s,type)}
-function inkTake(type,count){const sources=inkRules.take(s,type,count);if(sources)refreshInkUI();return sources}
+function takeInkTransaction(type,count){return mutateGame('ink.take',['ink','inventory'],state=>inkRules.take(state,type,count))}
+function inkTake(type,count){const sources=takeInkTransaction(type,count);if(sources)refreshInkUI();return sources}
 function inkSpend(type,count){return inkTake(type,count)!==null}
 function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(count)||count<1)return false;if(!inkCanCarry([[type,count]]))return false;for(let n=count;n>0;n-=50){const q=inkNew(type,Math.min(50,n));inkPlace([...s.inkItems,...s.ownedFurniture],q);s.inkItems.push(q)}inkSync();refreshInkUI();return true}
 function inkRefundSources(sources){for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=s.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q=inkNew(k,0);if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))q.location='legacy';s.inkItems.push(q);if(s.emptyInkPending?.[k]>0)s.emptyInkPending[k]--}q.amount++}inkSync();refreshInkUI()}
@@ -130,4 +135,4 @@ function refreshInkUI(){
 
 const migratedInv={};for(const [c,n] of Object.entries(s.inv||{})){let k=normalizeGlyphs(c);migratedInv[k]=(migratedInv[k]||0)+n}s.inv=migratedInv;s.invOrder=s.invOrder||Object.fromEntries(Object.keys(s.inv).map((c,i)=>[c,i+1]));s.invSeq=Math.max(s.invSeq||0,0,...Object.values(s.invOrder));
 if(s.penStates?.ballpoint?.board)for(const card of s.penStates.ballpoint.board)if(card)card.c=normalizeGlyphs(card.c);
-const counts=t=>materialChars(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});const has=t=>bookRules.has(s,counts(t));const day=()=>new Date().toLocaleDateString('sv-SE');function daily(){if(s.day!==day()){s.day=day();s.bought=[0,0,0];s.free=false}}function unlock(){const added=bookRules.unlock(s,books,counts);if(added.length)$('status').textContent='發現新書：《'+books[added.at(-1)].name+'》！獲得 5 積分。'}function pool(){return [...new Set(s.unlocked.flatMap(i=>materialChars(books[i].lines[s.pos[i]]||'')))]}// Each pen owns its saved board; future modes register their own renderer.
+const counts=t=>materialChars(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});const has=t=>bookRules.has(s,counts(t));const day=()=>new Date().toLocaleDateString('sv-SE');function daily(){if(s.day!==day()){s.day=day();s.bought=[0,0,0];s.free=false}}function unlock(){const added=mutateGame('book.unlock',['books','points'],state=>bookRules.unlock(state,books,counts),{accepted:result=>result.length>0});if(added.length)$('status').textContent='發現新書：《'+books[added.at(-1)].name+'》！獲得 5 積分。'}function pool(){return [...new Set(s.unlocked.flatMap(i=>materialChars(books[i].lines[s.pos[i]]||'')))]}// Each pen owns its saved board; future modes register their own renderer.
