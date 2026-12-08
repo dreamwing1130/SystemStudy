@@ -7,7 +7,7 @@ function attachDeskSurfaceUI(f){
    body.replaceChildren();notice.textContent=message;
    const surface=f.space.surfaces.find(q=>q.id==='top'),step=surface.step;
    const select=document.createElement('select');select.setAttribute('aria-label','選擇桌面物品');
-   const choices=()=>[...surfaceWorld.eligible(),...surfaceWorld.items(f,'top')];
+   const choices=()=>[...surfaceWorld.eligible(f),...surfaceWorld.items(f,'top')];
    for(const q of choices()){const o=document.createElement('option');o.value=q.id;o.textContent=(q.location==='surface'?'移動｜':'背包｜')+q.name;select.append(o)}
    const label=document.createElement('p');label.textContent='選擇背包或桌面物品，再點半格放置或移動。微型物品可以重疊。';body.append(label,select);
    const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+Math.round(surface.width/step)+',1fr);gap:3px;margin:8px 0';
@@ -29,3 +29,39 @@ function attachDeskSurfaceUI(f){
  }
  update();$('panel-body').prepend(ui);
 }
+
+// Separate free shelf organizer; the existing reading panel and rewards stay untouched.
+function openShelfOrganizer(f){
+ const dialog=$('shelf-organizer-dialog'),root=$('shelf-organizer-body');
+ if(s.room!=='study'||!f?.instanceId||!s.spaceSigned)return;
+ openDialog(dialog);if(!dialog.open)return;
+ let selectedId='';
+ function render(message=''){
+   root.replaceChildren();
+   const choices=[...surfaceWorld.eligible(f),...surfaceWorld.items(f)];
+   const select=document.createElement('select');select.setAttribute('aria-label','選擇書櫃物品');
+   for(const q of choices){const o=document.createElement('option');o.value=q.id;o.textContent=(q.location==='surface'?'移動｜':'背包｜')+q.name;select.append(o)}
+   if(choices.some(q=>q.id===selectedId))select.value=selectedId;else selectedId=select.value;
+   const label=document.createElement('p');label.textContent='選擇物品後點擊任一層板格位；微型物品可重疊，小型物品不能占用其他物品的空間。';root.append(label,select);
+   select.onchange=()=>{selectedId=select.value;render()};
+   for(const surface of [...f.space.surfaces].sort((a,b)=>b.z-a.z)){
+     const tier=document.createElement('div');tier.className='shelf-organizer-tier';
+     const name='第 '+surface.id.split('-').pop()+' 層';const title=document.createElement('strong');title.textContent=name+'（由下往上）';tier.append(title);
+     const grid=document.createElement('div');grid.className='shelf-organizer-grid';grid.style.gridTemplateColumns='repeat('+Math.round(surface.width/surface.step)+',1fr)';
+     for(let y=surface.y;y<surface.y+surface.depth;y+=surface.step)for(let x=surface.x;x<surface.x+surface.width;x+=surface.step){
+       const btn=document.createElement('button');btn.type='button';const coord=(x/surface.step+1)+','+(y/surface.step+1);
+       btn.setAttribute('aria-label',name+' 格 '+coord);
+       const here=surfaceWorld.items(f,surface.id).filter(q=>{const p=surfaceWorld.localRect(f,q);return p&&x>=p.x&&x<p.x+p.width&&y>=p.y&&y<p.y+p.depth});
+       btn.textContent=here.length?here.map(q=>q.name).join('／'):coord;
+       const q=choices.find(q=>q.id===selectedId);btn.disabled=!q||!surfaceWorld.position(f,surface.id,q,x,y);
+       btn.onclick=()=>{const ok=surfaceWorld.place(selectedId,f.instanceId,surface.id,x,y);if(ok)refreshInkUI();render(ok?'已放置或移動。':'尺寸或位置不合適。')};grid.append(btn)
+     }
+     tier.append(grid);
+     for(const q of surfaceWorld.items(f,surface.id)){const btn=document.createElement('button');btn.type='button';btn.textContent='取回 '+q.name;btn.onclick=()=>{const ok=surfaceWorld.pickup(q.id,f.instanceId);if(ok)refreshInkUI();render(ok?'已取回。':'背包空間不足。')};tier.append(btn)}
+     root.append(tier);
+   }
+   const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;root.append(note);
+ }
+ $('shelf-organizer-close').onclick=closeDialog;render();
+}
+$('shelf-organizer-dialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog()});

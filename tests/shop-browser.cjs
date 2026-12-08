@@ -168,6 +168,25 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.locator('#furniture-catalog-filter').selectOption('small');
    assert.equal(await page.getByRole('button',{name:'查看大型紙箱',exact:true}).count(),1);
    await page.locator('#furniture-catalog-close').click();await page.waitForFunction(()=>!active);
+   // Shelf sorting remains separate from reading, and all tiers persist.
+   await page.evaluate(()=>{roomMenu(false);const f=furniture.find(f=>f.catalogId==='bookshelf-001');px=f.x+f.w/2;py=f.y+f.h+GRID/2});
+   await page.waitForTimeout(230);await page.keyboard.press('Enter');
+   await page.getByRole('button',{name:'整理書櫃',exact:true}).click();
+   await page.locator('#shelf-organizer-dialog').waitFor();
+   await page.getByRole('combobox',{name:'選擇書櫃物品'}).selectOption({value:'surface-test-0'});
+   await page.getByRole('button',{name:'第 1 層 格 1,1',exact:true}).click();
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-1');
+   await page.getByRole('button',{name:'第 3 層 格 2,1',exact:true}).click();
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-3');
+   await page.screenshot({path:path.join(ART,'shelf-organizer.png')});
+   await page.locator('#shelf-organizer-close').click();await page.waitForFunction(()=>!active);
+   await page.reload({waitUntil:'load'});
+   assert.equal(await page.evaluate(()=>{const f=furniture.find(f=>f.catalogId==='bookshelf-001');return surfaceWorld.projections(f,'shelf-3').length}),1);
+   await page.evaluate(()=>{const f=furniture.find(f=>f.catalogId==='bookshelf-001');px=f.x+f.w/2;py=f.y+f.h+GRID/2});
+   await page.waitForTimeout(230);await page.keyboard.press('Enter');await page.getByRole('button',{name:'整理書櫃',exact:true}).click();
+   await page.getByRole('button',{name:'取回 魔術方塊',exact:true}).click();
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'bag');
+   await page.locator('#shelf-organizer-close').click();await page.waitForFunction(()=>!active);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
