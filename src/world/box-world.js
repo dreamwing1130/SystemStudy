@@ -12,11 +12,8 @@ const boxWorld=(()=>{
    return orientFurniture({...a,itemId:q.id,boxId:q.kind==='box'?q.id:undefined,name:q.name,icon:'▣',ids:[],sizeClass:'fixed',cols,rows,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID,w:cols*GRID,h:rows*GRID,space:{width:cols,depth:rows,step,collision:mask,cover:mask.map(row=>row.map(v=>!v))}},Number.isInteger(q.rotation)?q.rotation:0);
  }
  function sync(){
-   for(const list of [studyFurniture,...(s.room==='study'?[furniture]:[])])for(let i=list.length-1;i>=0;i--)if(list[i].itemId||list[i].boxId)list.splice(i,1);
-   for(const q of s.ownedFurniture.filter(q=>q.location==='floor'&&q.room==='study')){
-     const f=projection(q);if(!f||!Number.isFinite(f.col)||!Number.isFinite(f.row))continue;
-     studyFurniture.push(f);if(s.room==='study')furniture.push(f);
-   }
+   const projected=s.ownedFurniture.filter(q=>q.location==='floor'&&q.room==='study').map(q=>projection(q)).filter(f=>f&&Number.isFinite(f.col)&&Number.isFinite(f.row));
+   sceneFurniture.replacePortable(projected);
  }
  function valid(q,col,row){
    if(s.room!=='study'||!Number.isInteger(col)||!Number.isInteger(row))return false;

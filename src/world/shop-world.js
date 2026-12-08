@@ -58,8 +58,9 @@ const stationeryFurnitureSpecs=[
  {col:19,row:26,cols:3,rows:2,height:2,name:'紙箱收納架',catalogId:'rack-box-001',kind:'boxRack',category:'box-rack'},
  {col:25,row:26,cols:5,rows:2,height:0.8,name:'自助結帳',kind:'counter',category:'checkout'}
 ];
-const studyFurniture=[...furniture];
+const studyFurniture=furniture;
 const stationeryFurniture=stationeryFurnitureSpecs.map(f=>({...f,sizeClass:'fixed',ids:[],x:floor.x+f.col*GRID,y:floor.y+f.row*GRID,w:f.cols*GRID,h:f.rows*GRID}));
+const sceneFurniture=sceneFurnitureRules.create(studyFurniture,stationeryFurniture);
 function resizeSpaceRoom(size){floor.cols=floor.rows=size;wall.cols=size;bounds.right=floor.x+size*GRID+14;bounds.bottom=floor.y+size*GRID+GRID+12}
 function setSpaceRoom(next,restoring=false){
  if(next!=='stationery'&&next!=='study')return;
@@ -68,14 +69,14 @@ function setSpaceRoom(next,restoring=false){
  if(next==='stationery'){
    if(!s.spaceSigned){$('status').textContent='請先簽署虛擬空間協議。';return}
    resizeSpaceRoom(32);px=floor.x+16*GRID;py=floor.y+29*GRID;
-   furniture.splice(0,furniture.length,...stationeryFurniture);
+   furniture=sceneFurniture.select('stationery');
  }else{
    resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
-   furniture.splice(0,furniture.length,...studyFurniture);
+   furniture=sceneFurniture.select('study');
  }
  playerFacing='up';s.room=next;safeSpawn(px,py);if(!restoring)save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
-function initializeRoom(){if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);else s.room='study';boxWorld.sync();if(collision(px,py))safeSpawn(px,py)}
+function initializeRoom(){if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);else {s.room='study';furniture=sceneFurniture.select('study')}boxWorld.sync();if(collision(px,py))safeSpawn(px,py)}
 function stationeryCartItems(){return stationeryCatalog.map(g=>({...g,quantity:Math.max(0,Math.min(99,Math.floor(+s.storeCart[g.id]||0)))})).filter(g=>g.quantity>0)}
 function stationeryCartTotal(){return stationeryCartItems().reduce((n,g)=>n+g.price*g.quantity,0)}
 function stationeryChangeCart(id,delta){

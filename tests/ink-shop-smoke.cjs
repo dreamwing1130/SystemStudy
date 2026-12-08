@@ -41,17 +41,17 @@ assert.equal(fresh.inkTotal(),100);
 const furniture=[{name:'書櫃',x:10}];
 const worldState={room:'study',spaceSigned:true,storeCart:{},points:20,inks:{ballpoint:0,fountain:0,quill:0,brush:0,typewriter:0,universal:100}};
 const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{},keys:new Set(),jx:0,jy:0,pointer:null,near:null,px:150,py:200,finishGridStep:()=>{},resetMovementInput:()=>{},safeSpawn:()=>true,save:()=>{},syncRoomMenu:()=>{},document:dom});
-vm.runInContext(catalogSrc+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
+vm.runInContext(catalogSrc+'\n'+read('src/world/scene-furniture.js')+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,11);
-w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(furniture.length,12);assert.ok(furniture.some(f=>f.kind==='delivery'));assert.ok(furniture.some(f=>f.kind==='boxRack'));assert.equal(world.floor.cols,32);
+w.setSpaceRoom('stationery');assert.equal(worldState.room,'stationery');assert.equal(world.furniture.length,12);assert.ok(world.furniture.some(f=>f.kind==='delivery'));assert.ok(world.furniture.some(f=>f.kind==='boxRack'));assert.equal(furniture.length,1);assert.equal(world.floor.cols,32);
 worldState.storeCart['refill-brush']=2;
 assert.equal(w.stationeryCartTotal(),12);
 w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furniture.length,1);assert.equal(world.floor.cols,16);
-assert.equal(furniture[0].name,'書櫃');
+assert.equal(furniture[0].name,'書櫃');assert.equal(world.furniture,furniture);
 // Mixed purchase is all-or-nothing, including points, cart and serial.
 const purchaseContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console,furniture:[],GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{}});
-vm.runInContext(stateSrc+'\n'+catalogSrc+'\n'+read('src/world/shop-world.js')+'\nglobalThis.api={s,commitStorePurchase,inkTotal};',purchaseContext);
+vm.runInContext(stateSrc+'\n'+catalogSrc+'\n'+read('src/world/scene-furniture.js')+'\n'+read('src/world/shop-world.js')+'\nglobalThis.api={s,commitStorePurchase,inkTotal};',purchaseContext);
 const p=purchaseContext.api;
 p.s.points=100;p.s.storeCart={'refill-brush':1,'toy-duck-001':1};
 assert.equal(p.commitStorePurchase().ok,true);
@@ -201,3 +201,17 @@ assert.equal(reader.points,33);assert.equal(reader.inv.天,0);assert.equal(reade
 assert.deepEqual(bookRules.unlock(reader,bookList,counter),[1]);assert.equal(reader.points,38);assert.deepEqual(bookRules.unlock(reader,bookList,counter),[]);
 assert.equal(bookRules.exchange(reader,'地'),false);reader.inv.地=5;assert.equal(bookRules.exchange(reader,'地'),true);assert.equal(reader.points,39);assert.equal(reader.inv.地,0);
 console.log('OK explicit-state ink and book transactions');
+
+// A room's active view aliases its sole live collection; projection updates cannot duplicate items.
+const sceneRules=require('../src/world/scene-furniture.js');
+const baseDesk={name:'書寫檯',instanceId:'study-desk',col:2,row:2},delivered={name:'燈',deliveryId:'lamp-1',col:4,row:5,rotation:1};
+const study=[baseDesk,delivered],shop=[{name:'貨架'}],scene=sceneRules.create(study,shop);
+assert.equal(scene.get(),study);assert.equal(scene.select('stationery'),shop);
+scene.replacePortable([{itemId:'toy-1',col:1,row:1}]);scene.replacePortable([{itemId:'toy-1',col:2,row:1}]);
+assert.equal(scene.get(),shop);assert.equal(study.length,3);assert.equal(study[2].col,2);
+assert.equal(scene.select('study'),study);assert.equal(scene.get()[0],baseDesk);
+baseDesk.col=3;const layoutState={deliveredFurniture:[{id:'lamp-1'}]};
+scene.capture(layoutState);assert.deepEqual(layoutState.furniturePositions,{'書寫檯':{col:3,row:2,rotation:0}});
+assert.deepEqual(layoutState.deliveredFurniture,[{id:'lamp-1',col:4,row:5,rotation:1}]);
+assert.throws(()=>scene.select('missing'),RangeError);
+console.log('OK room furniture single collection and capture');

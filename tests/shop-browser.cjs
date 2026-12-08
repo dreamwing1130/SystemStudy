@@ -298,6 +298,12 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.deepEqual(await page.evaluate(()=>[s.room,floor.cols,collision(px,py),s.points]),['stationery',32,false,321]);
    await page.evaluate(()=>setSpaceRoom('study'));
    assert.deepEqual(await page.evaluate(()=>[s.room,floor.cols,collision(px,py)]),['study',16,false]);
+   // Scene views are aliases rather than manually synchronized duplicate arrays.
+   assert.equal(await page.evaluate(()=>furniture===sceneFurniture.get('study')),true);
+   await page.evaluate(()=>{boxWorld.sync();boxWorld.sync();setSpaceRoom('stationery')});
+   assert.equal(await page.evaluate(()=>furniture===sceneFurniture.get('stationery')),true);
+   await page.evaluate(()=>{boxWorld.sync();setSpaceRoom('study')});
+   assert.equal(await page.evaluate(()=>furniture===sceneFurniture.get('study')&&new Set(furniture.map(f=>f.itemId||f.instanceId)).size===furniture.length),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

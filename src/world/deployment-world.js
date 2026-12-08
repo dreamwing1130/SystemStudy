@@ -4,7 +4,7 @@ const deploymentWorld=(()=>{
  const key=f=>f.itemId||f.boxId||f.instanceId;
  function snapshot(){return furniture.map(f=>({...f}))}
  function start(){if(s.room!=='study'||!s.spaceSigned||draft)return false;draft={original:snapshot(),items:snapshot()};return true}
- function startDelivery(ids){if(s.room!=='stationery'||!s.spaceSigned||draft||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return false;const records=ids.map(id=>s.pendingFurniture.find(q=>q.id===id));if(records.some(q=>!q||!deliveredFurniture(q)))return false;const original=studyFurniture.map(f=>({...f}));draft={delivery:true,original,items:[...original],pending:records.map(q=>({...q}))};for(const q of records){const f=deliveredFurniture({...q,col:0,row:0});let placed=false;for(let row=0;row<16&&!placed;row++)for(let col=0;col<16&&!placed;col++){const candidate={...f,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID};if(valid([...draft.items,candidate],16,16)){draft.items.push(candidate);placed=true}}if(!placed){cancel();return false}}return true}
+ function startDelivery(ids){if(s.room!=='stationery'||!s.spaceSigned||draft||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return false;const records=ids.map(id=>s.pendingFurniture.find(q=>q.id===id));if(records.some(q=>!q||!deliveredFurniture(q)))return false;const original=sceneFurniture.get('study').map(f=>({...f}));draft={delivery:true,original,items:[...original],pending:records.map(q=>({...q}))};for(const q of records){const f=deliveredFurniture({...q,col:0,row:0});let placed=false;for(let row=0;row<16&&!placed;row++)for(let col=0;col<16&&!placed;col++){const candidate={...f,col,row,x:floor.x+col*GRID,y:floor.y+row*GRID};if(valid([...draft.items,candidate],16,16)){draft.items.push(candidate);placed=true}}if(!placed){cancel();return false}}return true}
  function items(){return draft?.items||[]}
  function movable(f){if(draft?.delivery)return draft.pending.some(q=>q.id===key(f));return !!key(f)&&(!!f.itemId||!!f.boxId||f.sizeClass!=='fixed')}
  function changed(){return !!draft&&(draft.delivery||draft.items.some((f,i)=>f.col!==draft.original[i].col||f.row!==draft.original[i].row||(f.rotation||0)!==(draft.original[i].rotation||0)))}
@@ -52,11 +52,11 @@ const deploymentWorld=(()=>{
  }
  function commitDelivery(){
    if(s.room!=='stationery'||!valid(draft.items))return {ok:false,reason:'layout'};
-   if(draft.pending.some(q=>!s.pendingFurniture.some(p=>p.id===q.id&&p.catalogId===q.catalogId))||studyFurniture.length!==draft.original.length||draft.original.some((q,i)=>key(q)!==key(studyFurniture[i])||q.col!==studyFurniture[i].col||q.row!==studyFurniture[i].row||(q.rotation||0)!==(studyFurniture[i].rotation||0)))return {ok:false,reason:'stale'};
+   if(draft.pending.some(q=>!s.pendingFurniture.some(p=>p.id===q.id&&p.catalogId===q.catalogId))||sceneFurniture.get('study').length!==draft.original.length||draft.original.some((q,i)=>key(q)!==key(sceneFurniture.get('study')[i])||q.col!==sceneFurniture.get('study')[i].col||q.row!==sceneFurniture.get('study')[i].row||(q.rotation||0)!==(sceneFurniture.get('study')[i].rotation||0)))return {ok:false,reason:'stale'};
    const added=draft.items.filter(f=>draft.pending.some(q=>q.id===key(f)));
    // Stage box awards against a copy; no packaging or furniture is lost on failure.
    const next=JSON.parse(JSON.stringify(s));for(const f of added){if(!boxInventory.grant(next,f.sizeClass==='large'?'large':'normal'))return {ok:false,reason:'space'};next.deliveredFurniture.push({id:f.deliveryId,catalogId:f.catalogId,col:f.col,row:f.row,rotation:f.rotation||0});next.pendingFurniture=next.pendingFurniture.filter(q=>q.id!==f.deliveryId)}
-   Object.assign(s,next);studyFurniture.push(...added);cancel();setSpaceRoom('study');safeSpawn(floor.x+floor.cols/2*GRID,floor.y+(floor.rows-.5)*GRID);playerFacing='up';save();return {ok:true,charged:0};
+   Object.assign(s,next);sceneFurniture.get('study').push(...added);cancel();setSpaceRoom('study');safeSpawn(floor.x+floor.cols/2*GRID,floor.y+(floor.rows-.5)*GRID);playerFacing='up';save();return {ok:true,charged:0};
  }
  return {cost,key,start,startDelivery,items,movable,changed,valid,canMove,move,rotate,cancel,commit,get delivery(){return !!draft?.delivery},get active(){return !!draft}};
 })();
