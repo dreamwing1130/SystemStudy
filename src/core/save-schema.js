@@ -25,6 +25,7 @@ const saveSchema=(()=>{
    assert(['study','stationery'].includes(d.room),'room');
    assert(object(d.storeCart)&&Object.values(d.storeCart).every(n=>integer(n)&&n<=99),'storeCart');
    optional(d.invOrder,v=>object(v)&&Object.values(v).every(integer),'invOrder');optional(d.invSeq,integer,'invSeq');
+   const catalog=typeof furnitureCatalog==='undefined'?null:new Map(furnitureCatalog.entries.map(e=>[e.id,e]));
    const ids=new Set();
    function id(q,path){assert(object(q)&&glyph(q.id)&&!ids.has(q.id),path+' id');ids.add(q.id)}
    const ink=d.inkItems??[];assert(Array.isArray(ink),'inkItems');
@@ -32,7 +33,7 @@ const saveSchema=(()=>{
    const owned=d.ownedFurniture??[];assert(Array.isArray(owned),'ownedFurniture');
    function item(q,nested=false){id(q,'furniture');assert(dims(q.bag),'item size');assert(nested||['bag','floor','surface'].includes(q.location),'item location');
      if(q.kind==='box'){assert(['normal','large'].includes(q.size)&&typeof q.folded==='boolean'&&Array.isArray(q.items)&&Array.isArray(q.floor)&&q.floor.length===2&&q.floor.every(n=>finite(n)&&n>0),'box');assert(!q.folded||!q.items.length,'folded contents');assert(!nested||q.folded,'nested box');for(const i of q.items)item(i,true);if(!q.folded)nonOverlap(q.items,q.size==='large'?5:3,q.size==='large'?5:3,'box')}
-     else assert(glyph(q.catalogId),'catalogId');
+     else {assert(glyph(q.catalogId),'catalogId');if(catalog)assert(catalog.get(q.catalogId)?.category==='toy','unknown portable catalogId')}
      if(!nested&&q.location==='floor')assert(integer(q.col)&&integer(q.row)&&q.col<16&&q.row<16&&q.room==='study','floor position');
      if(!nested&&q.location==='surface')assert(glyph(q.parentId)&&glyph(q.surfaceId)&&finite(q.localX)&&finite(q.localY)&&q.localX>=0&&q.localY>=0,'surface position');
      optional(q.rotation,n=>integer(n)&&n<4,'rotation');
@@ -41,7 +42,12 @@ const saveSchema=(()=>{
    nonOverlap([...ink,...owned].filter(q=>q.location==='bag'),10,10,'bag');
    optional(d.boxRack,v=>object(v)&&['normal','large'].every(k=>v[k]===undefined||integer(v[k])),'boxRack');
    optional(d.furniturePositions,v=>object(v)&&Object.values(v).every(q=>object(q)&&integer(q.col)&&integer(q.row)&&q.col<16&&q.row<16&&(q.rotation===undefined||integer(q.rotation)&&q.rotation<4)),'furniturePositions');
-   for(const k of ['pendingFurniture','deliveredFurniture'])if(d[k]!==undefined){assert(Array.isArray(d[k]),k);for(const q of d[k]){id(q,k);assert(glyph(q.catalogId),k+' catalog');if(k==='deliveredFurniture')assert(integer(q.col)&&integer(q.row)&&q.col<16&&q.row<16&&(q.rotation===undefined||integer(q.rotation)&&q.rotation<4),k+' position')}}
+   for(const k of ['pendingFurniture','deliveredFurniture'])if(d[k]!==undefined){assert(Array.isArray(d[k]),k);for(const q of d[k]){id(q,k);assert(glyph(q.catalogId),k+' catalog');if(catalog)assert(['medium','large'].includes(catalog.get(q.catalogId)?.sizeClass),k+' catalog type');if(k==='deliveredFurniture')assert(integer(q.col)&&integer(q.row)&&q.col<16&&q.row<16&&(q.rotation===undefined||integer(q.rotation)&&q.rotation<4),k+' position')}}
+   // Check surface ownership and canonical local bounds when the furniture catalog is available.
+   if(catalog){const parents=new Map(['desk-writing-001','bookshelf-001','lamp-floor-001'].map(id=>['study-'+id,id]));for(const q of d.deliveredFurniture||[])parents.set(q.id,q.catalogId);
+     for(const q of owned.filter(q=>q.location==='surface')){const e=catalog.get(parents.get(q.parentId)),surface=e?.space?.surfaces?.find(x=>x.id===q.surfaceId);const shape=q.kind==='box'?{footprint:q.floor,height:q.folded?.12:.8}:catalog.get(q.catalogId);assert(surface&&shape&&q.localX>=surface.x&&q.localY>=surface.y&&q.localX+shape.footprint[0]<=surface.x+surface.width+1e-7&&q.localY+shape.footprint[1]<=surface.y+surface.depth+1e-7&&(!Number.isFinite(surface.clearance)||shape.height<=surface.clearance),'surface geometry');}
+     for(const q of owned.filter(q=>q.location==='floor')){const dim=q.kind==='box'?q.floor:catalog.get(q.catalogId).footprint;const [w,h]=(q.rotation||0)%2?[dim[1],dim[0]]:dim;assert(q.col+w<=16&&q.row+h<=16,'floor extent')}
+   }
    // Derive serial lower bounds to avoid reusing existing identifiers after legacy migration.
    d.inkSerial=Math.max(integer(d.inkSerial)?d.inkSerial:0,0,...[...ids].map(id=>/^(ink|toy)-\d+$/.test(id)?Number(id.split('-')[1]):0));
    d.boxSerial=Math.max(integer(d.boxSerial)?d.boxSerial:0,0,...[...ids].map(id=>/^box-\d+$/.test(id)?Number(id.slice(4)):0));

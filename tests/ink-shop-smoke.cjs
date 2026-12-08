@@ -141,3 +141,20 @@ for(const data of [{selected:99},{unlocked:[99]},{points:-1},{pos:[999]},{ownedF
 }
 const realBoard=persistence(JSON.stringify({points:25,ink:50,penStates:{ballpoint:{board:[],items:{},mahjong:{version:3,targets:['天地玄黃宇宙洪'],hand:['天'],draw:null,wall:['地'],river:[],size:7,done:false}}}}));
 assert.equal(realBoard.api.saveHealth.blocked,false);assert.equal(realBoard.api.s.points,25);
+
+const recovery=require('../src/core/save-recovery.js');
+const original='{"points":12}',current={points:21},next='{"points":34}';
+const rawStorage=new Map([['test',original]]);
+const adapter={getItem:k=>rawStorage.get(k)??null,setItem:(k,v)=>rawStorage.set(k,v)};
+const validate=raw=>JSON.parse(raw);
+assert.equal(recovery.importText(adapter,'test','{broken',current,validate).reason,'invalid');
+assert.equal(rawStorage.get('test'),original);
+assert.equal(recovery.importText({...adapter,setItem:()=>{throw Error('quota')}},'test',next,current,validate).reason,'archive');
+assert.equal(rawStorage.get('test'),original);
+assert.equal(recovery.importText({...adapter,setItem:(k,v)=>{if(k==='test')throw Error('quota');adapter.setItem(k,v)}},'test',next,current,validate).reason,'write');
+assert.equal(rawStorage.get('test'),original);
+assert.equal(recovery.importText(adapter,'test',next,current,validate).ok,true);
+assert.equal(rawStorage.get('test'),next);
+assert.equal(JSON.parse(rawStorage.get('test-before-import')).original,original);
+assert.deepEqual(JSON.parse(JSON.parse(rawStorage.get('test-before-import')).current),current);
+console.log('OK recovery archive and atomic replacement');

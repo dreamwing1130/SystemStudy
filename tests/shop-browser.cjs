@@ -280,6 +280,17 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>{const old=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota')};try{save()}finally{Storage.prototype.setItem=old}});
    assert.equal(await page.locator('#save-recovery').isVisible(),true);
    await page.locator('#save-retry').click();assert.equal(await page.locator('#save-recovery').isVisible(),false);
+   // Malformed imports cannot overwrite an active save, and valid imports preserve the prior data.
+   const beforeImport=await page.evaluate(()=>localStorage.getItem(SAVE_KEY));
+   await page.locator('#save-import-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+   await page.waitForFunction(()=>$('save-management-status').textContent.includes('無法匯入'));
+   assert.equal(await page.evaluate(()=>localStorage.getItem(SAVE_KEY)),beforeImport);
+   const imported=JSON.parse(beforeImport);imported.points=321;
+   page.once('dialog',dialog=>dialog.accept());
+   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#save-import-file').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))})]);
+   assert.equal(await page.evaluate(()=>s.points),321);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SAVE_KEY+'-before-import')).original),beforeImport);
+   assert.equal(await page.evaluate(()=>saveHealth.blocked),false);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
