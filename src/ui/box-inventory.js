@@ -73,6 +73,7 @@ function refreshBoxUI(){
      const inside=containerRules.interior(q),grid=renderInventoryGrid(q.id,inside);
      const move=(id,into)=>{if(boxInventory.move(s,q.id,id,into)){save();refreshInkUI()}else $('box-status').textContent='空間不足或物品不能收納。'};
      root.append(grid);
+     for(const item of inside.items){const take=document.createElement('button');take.type='button';take.textContent='取回 '+(item.name||item.id);take.onclick=()=>move(item.id,false);root.append(take)}
      const select=document.createElement('select');for(const item of s.ownedFurniture.filter(i=>i.location==='bag'&&i.id!==q.id&&!containerRules.active(i))){const o=document.createElement('option');o.value=item.id;o.textContent=item.name||item.id;select.append(o)}
      const put=document.createElement('button');put.textContent='放入紙箱';put.disabled=!select.options.length;put.onclick=()=>move(select.value,true);const controls=document.createElement('div');controls.append(select,put);root.append(controls);
    }
