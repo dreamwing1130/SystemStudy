@@ -15,7 +15,26 @@ function extraNew(p){penStateRules.reset(p,s.pen,pool(),extraPenHelpers)}
 
 function extraAward(c,n,quiet=false){if(inkAvailable(s.pen)<1){$('extra-status').textContent='墨水不足。';sound(true);return false}inkSpend(s.pen,1);award(c,n);unlock();if(!quiet)sound(false);$('extra-status').textContent='獲得 '+n+' 個「'+c+'」';return true}
 
-function extraPick(i){if(s.pen==='quill'){sortPick(i);return}if(s.pen==='brush'){const p=extraState();if(p.selected.length){const a=p.selected[0];p.selected=[];if(a!==i)brushMerge(a,i);renderExtra()}else if(p.board[i]){p.selected=[i];renderExtra()}return}const p=extraState(),c=p.board[i];if(!c)return;if(s.pen==='fountain'){if(p.selected.includes(i))p.selected=p.selected.slice(0,p.selected.indexOf(i));else if(!p.selected.length||p.board[p.selected[0]]===c&&extraAdjacent(p.selected.at(-1),i)){p.selected.push(i);penSfx('chain',p.selected.length)}else{p.selected=[i];penSfx('chain',1)}save();renderExtra();return}
+function selectExtraCell(state,p,i){
+ if(state.penStates?.[state.pen]!==p||!Number.isInteger(i)||i<0||i>=p.board.length)return null;
+ if(state.pen==='brush'){
+ if(p.selected.length){const from=p.selected[0];p.selected=[];return {from}}
+ if(p.board[i]){p.selected=[i];return {}}
+ return null;
+ }
+ if(state.pen!=='fountain'||!p.board[i])return null;
+ const c=p.board[i];
+ if(p.selected.includes(i)){p.selected=p.selected.slice(0,p.selected.indexOf(i));return {}}
+ if(!p.selected.length||p.board[p.selected[0]]===c&&extraAdjacent(p.selected.at(-1),i))p.selected.push(i);
+ else p.selected=[i];
+ return {chain:p.selected.length};
+}
+function extraPick(i){
+ if(s.pen==='quill'){sortPick(i);return}
+ const p=extraState(),result=mutateGame('pen.cell.select',['penStates'],state=>selectExtraCell(state,p,i));
+ if(!result)return;
+ if(s.pen==='brush'){if(result.from!==undefined&&result.from!==i)brushMerge(result.from,i);renderExtra();return}
+ if(result.chain)penSfx('chain',result.chain);save();renderExtra();
 }
 function prepareExtraPen(){penStateRules.prepare(s,s.pen,pool(),extraPenHelpers)}
 function renderExtra(){prepareExtraPen();renderExtraView()}
