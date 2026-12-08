@@ -75,12 +75,19 @@ function writeNotebookEntry(state){
  n.earned+=q.reward;state.points+=q.reward;n.draft='';return q;
 }
 $('notebook-write').onclick=()=>{
- notebookState();
+ refreshDailyState();
  const q=mutateGame('notebook.write',['notebook','ink','inventory','points'],writeNotebookEntry,{persistence:'immediate'});
  if(!q)return;
  notebookPage=-1;renderEconomyView();
  $('notebook-status').textContent='已寫入筆記，消耗 '+q.cost+' 滴墨水，獲得 '+q.reward+' 積分。';penSfx('collect');
 };
 
-function startDailyRefresh(){return setInterval(()=>{if(s.day!==day())render()},30000)}
+// Daily rollover is a state operation, not a pen-board initialization.
+function refreshDailyState(){
+ const today=day();
+ if(s.day===today&&s.notebook?.day===today)return false;
+ daily();notebookState();save({ifChanged:true});
+ renderEconomyView({pen:false});return true;
+}
+function startDailyRefresh(){return setInterval(refreshDailyState,30000)}
 
