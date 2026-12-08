@@ -62,10 +62,10 @@ function notebookQuote(t,ink,earned){const chars=materialChars(t);return {chars,
 function renderNotebook(){const n=s.notebook,input=$('notebook-draft');if(input.value!==n.draft)input.value=n.draft||'';const select=$('notebook-pen');if(select&&select.value!==n.pen)select.value=n.pen;const available=inkAvailable(n.pen);const q=notebookQuote(input.value,available,n.earned);$('notebook-limit').textContent='今日書寫收益 '+n.earned+' / '+NOTEBOOK_DAILY_LIMIT+' 積分 · 可用 '+available+' 滴（含萬能 '+s.inks.universal+' 滴）';const page=notebookPageData(n.entries,notebookPage);setText('notebook-pages',page.entries.length?page.entries.map(x=>x.text).join('\n\n'):'尚未書寫任何筆記。');setText('notebook-page-label',(page.index+1)+' / '+page.pages);$('notebook-prev').disabled=page.index===0;$('notebook-next').disabled=page.index>=page.pages-1;$('notebook-status').textContent='本次 '+q.chars.length+' 字，消耗 '+q.cost+' 滴墨水，預計獲得 '+q.reward+' 積分'+(q.missing?'（墨水不足 '+q.missing+' 滴）':q.reward<q.chars.length?'（超出每日上限的文字不計分）':'');$('notebook-write').disabled=!s.spaceSigned||!q.chars.length||q.missing>0}
 $('notebook-prev').onclick=()=>{notebookPage=notebookPageData(s.notebook.entries,notebookPage).index-1;renderNotebook()};
 $('notebook-next').onclick=()=>{notebookPage=notebookPageData(s.notebook.entries,notebookPage).index+1;renderNotebook()};
-$('notebook-pen').addEventListener('change',()=>{notebookState().pen=$('notebook-pen').value;save();renderNotebook()});
+$('notebook-pen').addEventListener('change',()=>{const value=$('notebook-pen').value;mutateGame('notebook.pen',['notebook'],state=>{if(!penStateRules.supports(value)||state.notebook.pen===value)return false;state.notebook.pen=value;return true},{persistence:'immediate'});renderNotebook()});
 window.addEventListener('pagehide',()=>saveScheduler.flush());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveScheduler.flush()});
-$('notebook-draft').addEventListener('input',()=>{notebookState().draft=$('notebook-draft').value;if(!saveHealth.blocked)saveScheduler.defer();renderNotebook()});
+$('notebook-draft').addEventListener('input',()=>{const value=$('notebook-draft').value;mutateGame('notebook.draft',['notebook'],state=>{if(state.notebook.draft===value)return false;state.notebook.draft=value;return true});if(!saveHealth.blocked)saveScheduler.defer();renderNotebook()});
 // One state transaction: validate first, then consume ink and append the entry.
 function writeNotebookEntry(state){
  const n=state.notebook,t=n.draft||'',q=notebookQuote(t,inkRules.available(state,n.pen),n.earned);
