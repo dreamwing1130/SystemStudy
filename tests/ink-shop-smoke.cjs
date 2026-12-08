@@ -183,6 +183,14 @@ console.log('OK single bootstrap and legacy pair save compatibility');
 // Pure transaction regression: explicit state, no DOM or localStorage.
 const inkRules=require('../src/gameplay/ink-rules.js');
 const bookRules=require('../src/gameplay/book-rules.js');
+const selection={selected:0,unlocked:[0,2],shelfTutorialDone:false};
+assert.equal(bookRules.select(selection,1,true),false);
+assert.equal(selection.selected,0);
+assert.equal(bookRules.select(selection,0,true),true);
+assert.equal(selection.shelfTutorialDone,true);
+assert.equal(bookRules.select(selection,0,true),false);
+assert.equal(bookRules.select(selection,2),true);
+assert.equal(selection.selected,2);
 function inkFixture(){return {inks:{universal:999},inkItems:[
  {id:'a',type:'typewriter',amount:3,location:'desk'},
  {id:'b',type:'typewriter',amount:1,location:'desk'},
