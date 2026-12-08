@@ -291,6 +291,13 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>s.points),321);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(SAVE_KEY+'-before-import')).original),beforeImport);
    assert.equal(await page.evaluate(()=>saveHealth.blocked),false);
+   // Reopening either scene initializes it exactly once, after all UI modules are loaded.
+   assert.equal(await page.evaluate(()=>gameBootstrap.started&&gameBootstrap.start()===false),true);
+   await page.evaluate(()=>{setSpaceRoom('stationery');save()});
+   await page.reload({waitUntil:'load'});
+   assert.deepEqual(await page.evaluate(()=>[s.room,floor.cols,collision(px,py),s.points]),['stationery',32,false,321]);
+   await page.evaluate(()=>setSpaceRoom('study'));
+   assert.deepEqual(await page.evaluate(()=>[s.room,floor.cols,collision(px,py)]),['study',16,false]);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

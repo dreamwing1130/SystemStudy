@@ -29,6 +29,4 @@ const boxWorld=(()=>{
  function pickup(id){const q=s.ownedFurniture.find(i=>i.id===id&&i.location==='floor'&&i.room===s.room);if(!q||!shape(q))return false;const pos=storageRules.firstFit(boxInventory.bag(s),q);if(!pos)return false;Object.assign(q,pos,{location:'bag'});delete q.room;delete q.col;delete q.row;sync();save();return true}
  return {shape,projection,sync,valid,place,pickup};
 })();
-boxWorld.sync();
-// Initial load must include portable ground objects before checking the player.
-if(collision(px,py))safeSpawn(px,py);
+

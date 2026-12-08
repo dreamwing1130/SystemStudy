@@ -21,6 +21,7 @@ function loadSave(){
  }
 }
 let s=loadSave();
+if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen='ballpoint';
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
 function save(){
  if(saveHealth.blocked)return false;

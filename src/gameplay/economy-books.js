@@ -9,5 +9,5 @@ $('notebook-pen').addEventListener('change',()=>{notebookState().pen=$('notebook
 $('notebook-draft').addEventListener('input',()=>{notebookState().draft=$('notebook-draft').value;save();renderNotebook()});
 $('notebook-write').onclick=()=>{const n=notebookState(),t=n.draft||'',q=notebookQuote(t,inkAvailable(n.pen),n.earned);if(!s.spaceSigned||!q.chars.length||q.missing>0)return;if(!inkSpend(n.pen,q.cost))return;n.entries.push({id:(n.entries.at(-1)?.id||0)+1,text:t,createdAt:new Date().toISOString(),reward:q.reward,inkCost:q.cost,pen:n.pen});n.earned+=q.reward;s.points+=q.reward;n.draft='';save();render();$('notebook-status').textContent='已寫入筆記，消耗 '+q.cost+' 滴墨水，獲得 '+q.reward+' 積分。';penSfx('collect')};
 
-render();setInterval(()=>{if(s.day!==day())render()},30000);
+function startDailyRefresh(){return setInterval(()=>{if(s.day!==day())render()},30000)}
 

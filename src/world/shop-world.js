@@ -73,10 +73,9 @@ function setSpaceRoom(next,restoring=false){
    resizeSpaceRoom(16);px=floor.x+8*GRID;py=floor.y+13*GRID;
    furniture.splice(0,furniture.length,...studyFurniture);
  }
- playerFacing='up';s.room=next;safeSpawn(px,py);save();if(typeof syncRoomMenu==='function')syncRoomMenu();
+ playerFacing='up';s.room=next;safeSpawn(px,py);if(!restoring)save();if(typeof syncRoomMenu==='function')syncRoomMenu();
 }
-if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);
-else s.room='study';
+function initializeRoom(){if(s.room==='stationery'&&s.spaceSigned)setSpaceRoom('stationery',true);else s.room='study';boxWorld.sync();if(collision(px,py))safeSpawn(px,py)}
 function stationeryCartItems(){return stationeryCatalog.map(g=>({...g,quantity:Math.max(0,Math.min(99,Math.floor(+s.storeCart[g.id]||0)))})).filter(g=>g.quantity>0)}
 function stationeryCartTotal(){return stationeryCartItems().reduce((n,g)=>n+g.price*g.quantity,0)}
 function stationeryChangeCart(id,delta){

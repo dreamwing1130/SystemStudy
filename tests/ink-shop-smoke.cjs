@@ -158,3 +158,16 @@ assert.equal(rawStorage.get('test'),next);
 assert.equal(JSON.parse(rawStorage.get('test-before-import')).original,original);
 assert.deepEqual(JSON.parse(JSON.parse(rawStorage.get('test-before-import')).current),current);
 console.log('OK recovery archive and atomic replacement');
+
+// Startup order and idempotency; legacy runtime removed but legacy save data retained.
+const initCalls=[];
+const startup=vm.createContext({initializeRoom:()=>initCalls.push('room'),initializeViewport:()=>initCalls.push('viewport'),initializeIntro:()=>initCalls.push('intro'),render:()=>initCalls.push('render'),startDailyRefresh:()=>initCalls.push('daily'),requestAnimationFrame:()=>initCalls.push('frame'),tick:()=>{}});
+vm.runInContext(read('src/core/bootstrap.js')+'\nglobalThis.api=gameBootstrap;',startup);
+assert.equal(startup.api.start(),false);
+assert.deepEqual(initCalls,['room','viewport','intro','render','daily','frame']);
+assert.equal(scripts.at(-1),'src/core/bootstrap.js');
+assert.ok(scripts.indexOf('src/gameplay/glyph-rules.js')<scripts.indexOf('src/gameplay/ballpoint.js'));
+assert.doesNotMatch(read('src/gameplay/ballpoint.js'),/function (newPairBoard|finishPair|selectPair|usePairItem)\(/);
+const legacyPair=persistence(JSON.stringify({points:25,ink:50,penStates:{ballpoint:{board:[{c:'天',item:'clear'}],items:{clear:2},boost:true,selected:null}}}));
+assert.equal(legacyPair.api.saveHealth.blocked,false);assert.equal(legacyPair.api.s.penStates.ballpoint.items.clear,2);
+console.log('OK single bootstrap and legacy pair save compatibility');
