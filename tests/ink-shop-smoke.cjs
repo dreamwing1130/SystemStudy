@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save-schema.js')+'\n'+read('src/core/state.js');
+const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save-schema.js')+'\n'+read('src/gameplay/ink-rules.js')+'\n'+read('src/gameplay/book-rules.js')+'\n'+read('src/core/state.js');
 const catalogSrc=read('src/features/furniture/catalog.js');
 const dom={getElementById:()=>null};
 function bootState(saved){
@@ -171,3 +171,33 @@ assert.doesNotMatch(read('src/gameplay/ballpoint.js'),/function (newPairBoard|fi
 const legacyPair=persistence(JSON.stringify({points:25,ink:50,penStates:{ballpoint:{board:[{c:'天',item:'clear'}],items:{clear:2},boost:true,selected:null}}}));
 assert.equal(legacyPair.api.saveHealth.blocked,false);assert.equal(legacyPair.api.s.penStates.ballpoint.items.clear,2);
 console.log('OK single bootstrap and legacy pair save compatibility');
+
+// Pure transaction regression: explicit state, no DOM or localStorage.
+const inkRules=require('../src/gameplay/ink-rules.js');
+const bookRules=require('../src/gameplay/book-rules.js');
+function inkFixture(){return {inks:{universal:999},inkItems:[
+ {id:'a',type:'typewriter',amount:3,location:'desk'},
+ {id:'b',type:'typewriter',amount:1,location:'desk'},
+ {id:'c',type:'typewriter',amount:2,location:'bag'},
+ {id:'d',type:'universal',amount:5,location:'legacy'}
+]}}
+const batched=inkFixture(),single=inkFixture(),snapshot=JSON.stringify(batched);
+assert.equal(inkRules.available(batched,'typewriter'),11);
+assert.equal(JSON.stringify(batched),snapshot);
+assert.equal(inkRules.take(batched,'typewriter',12),null);
+assert.equal(JSON.stringify(batched),snapshot);
+const collected=inkRules.take(batched,'typewriter',8);
+assert.deepEqual(collected,['typewriter','typewriter','typewriter','typewriter','typewriter','typewriter','universal','universal']);
+const individual=[];for(let i=0;i<8;i++)individual.push(...inkRules.take(single,'typewriter',1));
+assert.deepEqual(collected,individual);assert.deepEqual(batched,single);
+assert.equal(batched.inkItems[0].amount,3);
+assert.deepEqual(batched.emptyInkPending,{typewriter:3});
+const bookList=[{name:'甲',lines:['天地天']},{name:'地',lines:['乙']}];
+const counter=t=>Array.from(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});
+const reader={selected:0,pos:[0,0],inv:{天:1,地:5},unlocked:[0],points:20};
+const beforeRead=JSON.stringify(reader);assert.equal(bookRules.writeLine(reader,bookList,counter),null);assert.equal(JSON.stringify(reader),beforeRead);
+reader.inv.天=2;assert.deepEqual(bookRules.writeLine(reader,bookList,counter),{earned:3,completed:true});
+assert.equal(reader.points,33);assert.equal(reader.inv.天,0);assert.equal(reader.inv.地,4);assert.equal(bookRules.writeLine(reader,bookList,counter),null);
+assert.deepEqual(bookRules.unlock(reader,bookList,counter),[1]);assert.equal(reader.points,38);assert.deepEqual(bookRules.unlock(reader,bookList,counter),[]);
+assert.equal(bookRules.exchange(reader,'地'),false);reader.inv.地=5;assert.equal(bookRules.exchange(reader,'地'),true);assert.equal(reader.points,39);assert.equal(reader.inv.地,0);
+console.log('OK explicit-state ink and book transactions');

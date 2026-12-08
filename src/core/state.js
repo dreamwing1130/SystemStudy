@@ -76,7 +76,7 @@ const materialChars=t=>Array.from(normalizeGlyphs(t)).filter(c=>!(/\s/.test(c)))
 
 /* Beta 0.20.0: six independent supplies. Old saves migrate their single ink
    balance to universal ink once, without deleting unrelated progress. */
-const INK_TYPES=['ballpoint','fountain','quill','brush','typewriter','universal'];
+const INK_TYPES=inkRules.types;
 if(!s.inks||typeof s.inks!=='object')s.inks={universal:Number.isFinite(+s.ink)?Math.max(0,Math.floor(+s.ink)):0};
 for(const k of INK_TYPES)s.inks[k]=Number.isFinite(+s.inks[k])?Math.max(0,Math.floor(+s.inks[k])):0;
 delete s.ink;
@@ -85,7 +85,7 @@ const inkLabels={ballpoint:'原子筆替芯',fountain:'鋼筆墨水管',quill:'�
 function inkNew(type,amount,location='bag'){return {id:'ink-'+(++s.inkSerial),type,amount,location,bag:[1,2]}}
 function inkPlace(items,item){const container=storageRules.backpack();container.items=items.filter(q=>q.location==='bag'&&q!==item);const pos=storageRules.firstFit(container,item);if(!pos)return false;Object.assign(item,pos,{location:'bag'});return true}
 if(!Array.isArray(s.inkItems)){s.inkItems=[];s.inkSerial=0;for(const type of INK_TYPES){let n=s.inks[type];while(n>0){const item=inkNew(type,Math.min(50,n));if(s.inkItems.filter(q=>q.type===type&&q.location==='desk').length<10)item.location='desk';else if(!inkPlace(s.inkItems,item))item.location='legacy';s.inkItems.push(item);n-=item.amount}}}
-function inkSync(){for(const type of INK_TYPES)s.inks[type]=s.inkItems.filter(q=>q.type===type).reduce((n,q)=>n+q.amount,0)}
+function inkSync(){return inkRules.sync(s)}
 inkSync();
 if(!Array.isArray(s.ownedFurniture))s.ownedFurniture=[];
 if(typeof boxInventory!=='undefined')boxInventory.init(s);
@@ -94,24 +94,18 @@ function inkTransfer(id,to){const item=s.inkItems.find(q=>q.id===id);if(!item||i
 
 if(!s.storeCart||typeof s.storeCart!=='object'||Array.isArray(s.storeCart))s.storeCart={};
 if(s.room!=='stationery')s.room='study';
-function inkTotal(){inkSync();return INK_TYPES.reduce((sum,k)=>sum+s.inks[k],0)}
-function inkAvailable(type){inkSync();return type==='universal'?s.inks.universal:(s.inks[type]||0)+s.inks.universal}
-function inkTake(type,count){
-  count=Math.floor(count);
-  if(!INK_TYPES.includes(type)||!Number.isFinite(count)||count<1||inkAvailable(type)<count)return null;
-  const sources=[];
-  for(let i=0;i<count;i++){const source=type!=='universal'&&s.inks[type]>0?type:'universal';const q=s.inkItems.filter(q=>q.type===source&&q.amount>0).sort((a,b)=>['desk','bag','legacy'].indexOf(a.location)-['desk','bag','legacy'].indexOf(b.location)||a.amount-b.amount)[0];q.amount--;if(!q.amount){s.inkItems=s.inkItems.filter(i=>i!==q);s.emptyInkPending=s.emptyInkPending||{};s.emptyInkPending[source]=(s.emptyInkPending[source]||0)+1}s.inks[source]--;sources.push(source)}
-  refreshInkUI();
-  return sources;
-}
+function inkTotal(){return Object.values(inkRules.totals(s)).reduce((a,b)=>a+b,0)}
+function inkAvailable(type){return inkRules.available(s,type)}
+function inkTake(type,count){const sources=inkRules.take(s,type,count);if(sources)refreshInkUI();return sources}
 function inkSpend(type,count){return inkTake(type,count)!==null}
 function inkGrant(type,count){if(!INK_TYPES.includes(type)||!Number.isInteger(count)||count<1)return false;if(!inkCanCarry([[type,count]]))return false;for(let n=count;n>0;n-=50){const q=inkNew(type,Math.min(50,n));inkPlace([...s.inkItems,...s.ownedFurniture],q);s.inkItems.push(q)}inkSync();refreshInkUI();return true}
 function inkRefundSources(sources){for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=s.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q=inkNew(k,0);if(!inkPlace([...s.inkItems,...s.ownedFurniture],q))q.location='legacy';s.inkItems.push(q);if(s.emptyInkPending?.[k]>0)s.emptyInkPending[k]--}q.amount++}inkSync();refreshInkUI()}
-function inkSummary(){return '萬能 '+s.inks.universal+' / 總 '+inkTotal()}
+function inkSummary(){const n=inkRules.totals(s);return '萬能 '+n.universal+' / 總 '+Object.values(n).reduce((a,b)=>a+b,0)}
 function refreshInkUI(){
  const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');
- if(el)el.textContent=inkSummary();
- if(menu)menu.textContent=inkSummary();
+ const summary=inkSummary();
+ if(el)el.textContent=summary;
+ if(menu)menu.textContent=summary;
  if(inventory&&$('bag-dialog')?.open){
    if(typeof refreshBoxUI==='function')refreshBoxUI();
    inventory.replaceChildren();
@@ -130,4 +124,4 @@ function refreshInkUI(){
 
 const migratedInv={};for(const [c,n] of Object.entries(s.inv||{})){let k=normalizeGlyphs(c);migratedInv[k]=(migratedInv[k]||0)+n}s.inv=migratedInv;s.invOrder=s.invOrder||Object.fromEntries(Object.keys(s.inv).map((c,i)=>[c,i+1]));s.invSeq=Math.max(s.invSeq||0,0,...Object.values(s.invOrder));
 if(s.penStates?.ballpoint?.board)for(const card of s.penStates.ballpoint.board)if(card)card.c=normalizeGlyphs(card.c);
-const counts=t=>materialChars(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});const has=t=>Object.entries(counts(t)).every(([c,n])=>(s.inv[c]||0)>=n);const day=()=>new Date().toLocaleDateString('sv-SE');function daily(){if(s.day!==day()){s.day=day();s.bought=[0,0,0];s.free=false}}function unlock(){for(let i=1;i<books.length;i++)if(!s.unlocked.includes(i)&&has(books[i].name)){s.unlocked.push(i);s.points+=5;$('status').textContent='發現新書：《'+books[i].name+'》！獲得 5 積分。'}}function pool(){return [...new Set(s.unlocked.flatMap(i=>materialChars(books[i].lines[s.pos[i]]||'')))]}// Each pen owns its saved board; future modes register their own renderer.
+const counts=t=>materialChars(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});const has=t=>bookRules.has(s,counts(t));const day=()=>new Date().toLocaleDateString('sv-SE');function daily(){if(s.day!==day()){s.day=day();s.bought=[0,0,0];s.free=false}}function unlock(){const added=bookRules.unlock(s,books,counts);if(added.length)$('status').textContent='發現新書：《'+books[added.at(-1)].name+'》！獲得 5 積分。'}function pool(){return [...new Set(s.unlocked.flatMap(i=>materialChars(books[i].lines[s.pos[i]]||'')))]}// Each pen owns its saved board; future modes register their own renderer.
