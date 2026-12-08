@@ -18,5 +18,9 @@ jobs:
         run: find src -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n 1 node --check
       - name: Check six-ink migration and stationery store
         run: node tests/ink-shop-smoke.cjs
+      - name: Verify notebook and pen state transactions
+        run: |
+          node tests/notebook-transaction.cjs
+          node tests/pen-state-rules.cjs
       - name: Validate art manifest
         run: node tools/validate-art.cjs
