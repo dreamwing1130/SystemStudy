@@ -144,3 +144,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .room-loading-track i{display:block;width:30%;height:100%;border-radius:6px;background:#d9b581;animation:room-loading-slide 1.4s ease-in-out infinite}
 @keyframes room-loading-slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}
 @media(prefers-reduced-motion:reduce){.room-loading-track i{animation:none;transform:translateX(116%)}}
+
+#deployment-dialog{width:min(92vw,540px);max-height:90dvh;overflow:auto}#deployment-preview{display:block;width:min(100%,320px,45dvh);height:auto;margin:8px auto;cursor:crosshair;border:1px solid #917b60;touch-action:manipulation}.deployment-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.deployment-controls label{display:flex;flex-direction:column;gap:4px}.deployment-controls label:first-child{flex:1;min-width:120px}.deployment-controls select{max-width:100%}
