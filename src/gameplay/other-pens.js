@@ -1,4 +1,9 @@
-function switchPen(k){if(typingRun)endTyping('本輪結束');s.pen=k;fill();save()}
+function switchPen(k){
+ if(!penStateRules.supports(k))return false;
+ if(typingRun)endTyping('本輪結束');
+ mutateGame('pen.select',['pen'],state=>penStateRules.select(state,k));
+ fill();save();return true;
+}
 $('pen-pair').onclick=()=>switchPen('ballpoint');$('pen-type').onclick=()=>switchPen('typewriter');
 function preparePenState(){if(s.pen==='ballpoint')prepareBallpoint();else if(s.pen!=='typewriter')prepareExtraPen()}
 function fill(){preparePenState();renderPenView()}
