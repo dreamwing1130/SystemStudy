@@ -1,6 +1,9 @@
 // Pure pen board state ownership; callers provide game state, pen and puzzle helpers.
 // No DOM access, storage, rendering or global player state.
 const penStateRules=(()=>{
+ const supported=Object.freeze(['ballpoint','fountain','quill','brush','typewriter']);
+ function supports(pen){return supported.includes(pen)}
+ function select(state,pen){if(!supports(pen)||state.pen===pen)return false;state.pen=pen;return true}
  function ensure(state,pen){
   state.penStates=state.penStates||{};
   return state.penStates[pen]||(state.penStates[pen]={board:[],selected:[],tray:[],signature:''});
@@ -24,6 +27,6 @@ const penStateRules=(()=>{
   if(pen==='brush'&&(!p.recipes||(!Object.keys(p.recipes).length&&chars.length)))p.recipes=helpers.makeBrushRecipes(p);
   return p;
  }
- return Object.freeze({ensure,reset,needsReset,prepare});
+ return Object.freeze({supports,select,ensure,reset,needsReset,prepare});
 })();
 if(typeof module!=='undefined')module.exports=penStateRules;
