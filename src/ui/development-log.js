@@ -1,6 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
-"<article class=\"log-entry\"><h3>Beta 0.25.11｜模組化與效能維護</h3><p>筆具分工、共用拖曳生命週期、資料準備與渲染分離、場景與碰撞快取、筆記草稿延遲存檔。</p></article>",
+"<article class=\"log-entry\"><h3>Beta 0.25.11｜模組化與效能維護</h3><small>2026/12/08 10:38（UTC+8）</small><p>筆具分工、共用拖曳生命週期、資料準備與渲染分離、場景與碰撞快取、筆記草稿延遲存檔。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.10｜場景家具資料模組化</h3><small>2026/12/08 10:30（UTC+8）</small><p>每個房間唯一家具集合、共用地面投影更新及布局存檔。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.9｜書寫經濟與墨水交易分離</h3><small>2026/12/08 10:27（UTC+8）</small><p>獨立墨水及書籍交易規則，批次扣除打字機墨水，減少庫存重複掃描。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.8｜初始化與筆具程式清理</h3><small>2026/12/08 10:24（UTC+8）</small><p>集中遊戲啟動、抽出共用字材規則、移除已淘汰的配對玩法執行程式。</p></article>",
