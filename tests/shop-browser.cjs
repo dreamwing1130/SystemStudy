@@ -217,6 +217,18 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await dragSurface(deskUI.locator('.surface-item-chip[data-drag-id="surface-test-0"]'),deskUI.locator('[data-surface-bag] strong'));
    assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'bag');
    await page.screenshot({path:path.join(ART,'desk-organizer.png')});
+   await page.evaluate(()=>closeDialog());await page.waitForFunction(()=>!active);
+   await page.evaluate(()=>{const q=s.ownedFurniture.find(q=>q.kind==='box'&&q.folded&&q.location==='bag');if(!q||!boxInventory.fold(s,q.id))throw Error('test box expand');roomMenu(true);refreshInkUI()});
+   await page.getByRole('button',{name:'背包',exact:true}).click();
+   const inventory=page.locator('[data-inventory-grid="bag"]');
+   const toy=inventory.locator('[data-inventory-item="surface-test-0"]');
+   await dragSurface(toy,inventory.locator('.inventory-cell[data-x="9"][data-y="9"]'),'surface-drop-ok');
+   assert.deepEqual(await page.evaluate(()=>{const q=s.ownedFurniture.find(q=>q.id==='surface-test-0');return [q.x,q.y]}),[9,9]);
+   const opened=await page.evaluate(()=>s.ownedFurniture.find(q=>q.kind==='box'&&!q.folded&&q.location==='bag').id);
+   assert.equal(await page.evaluate(id=>boxInventory.transact(s,'bag',id,'surface-test-0',1,1,true),opened),true);
+   await page.evaluate(()=>{save();refreshInkUI()});
+   assert.equal(await page.locator('[data-inventory-grid="'+opened+'"] [data-inventory-item="surface-test-0"]').count(),1);
+   await page.screenshot({path:path.join(ART,'inventory-grid.png')});
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

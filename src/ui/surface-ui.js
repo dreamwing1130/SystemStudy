@@ -77,7 +77,7 @@ function attachDeskSurfaceUI(f){
        const here=surfaceWorld.items(f,surface.id).filter(q=>{const p=surfaceWorld.localRect(f,q);return p&&x>=p.x&&x<p.x+p.width&&y>=p.y&&y<p.y+p.depth});b.textContent=here.length?here.map(q=>q.name).join('／'):coord;
        if(here.length){b.dataset.dragId=here[here.length-1].id;b.classList.add('surface-item-cell')}
        const ok=!!q&&!!surfaceWorld.position(f,surface.id,q,x,y);b.setAttribute('aria-disabled',String(!ok));b.style.cssText='min-width:0;padding:6px 0;background:'+(ok?'#8da98a':'#bca89e');
-       b.onclick=()=>{const ok=surfaceWorld.place(select.value,f.instanceId,surface.id,x,y);if(ok)refreshInkUI();update(ok?'已放置。':'不能放置於此。')};grid.append(b);
+       b.onclick=()=>{const ok=surfaceWorld.place(select.value,f.instanceId,surface.id,x,y);if(ok){selectedId='';refreshInkUI()}update(ok?'已放置。':'不能放置於此。')};grid.append(b);
      }
    }
    select.onchange=()=>{selectedId=select.value;drawGrid()};drawGrid();body.append(grid);

@@ -1,3 +1,59 @@
+// Shared rectangular inventory grid: the saved item occupies its entire footprint.
+function renderInventoryGrid(id,container){
+ const grid=document.createElement('div');grid.className='inventory-drag-grid';grid.dataset.inventoryGrid=id;
+ grid.style.setProperty('--inventory-cols',container.width);grid.style.setProperty('--inventory-rows',container.height);
+ for(let y=0;y<container.height;y++)for(let x=0;x<container.width;x++){
+   const cell=document.createElement('span');cell.className='inventory-cell';cell.dataset.x=x;cell.dataset.y=y;cell.style.gridColumn=x+1;cell.style.gridRow=y+1;grid.append(cell);
+ }
+ for(const q of container.items){
+   const b=document.createElement('button');b.type='button';b.className='inventory-drag-item';b.dataset.inventoryItem=q.id;
+   b.style.gridColumn=(q.x+1)+' / span '+q.bag[0];b.style.gridRow=(q.y+1)+' / span '+q.bag[1];
+   b.textContent=q.name||((inkLabels[q.type]||q.type||'墨水').slice(0,2)+' '+q.amount);b.title=q.name||(inkLabels[q.type]||'墨水')+' '+q.amount+'滴';
+   b.setAttribute('aria-label',b.title);grid.append(b);
+ }
+ return grid;
+}
+(function bindInventoryDrag(){
+ const dialog=$('bag-dialog');let drag=null;
+ function clear(){dialog.querySelectorAll('.surface-drop-ok,.surface-drop-bad').forEach(e=>e.classList.remove('surface-drop-ok','surface-drop-bad'))}
+ function finish(){if(!drag)return;const d=drag;drag=null;clear();d.ghost?.remove();if(dialog.hasPointerCapture(d.pointerId))dialog.releasePointerCapture(d.pointerId)}
+ function target(e){
+   const el=document.elementFromPoint(e.clientX,e.clientY),grid=el?.closest('[data-inventory-grid]');if(!grid||!dialog.contains(grid))return null;
+   const id=grid.dataset.inventoryGrid,c=boxInventory.grid(s,id);if(!c)return null;
+   const rect=grid.getBoundingClientRect(),style=getComputedStyle(grid),gap=parseFloat(style.columnGap)||0,px=parseFloat(style.paddingLeft)||0,py=parseFloat(style.paddingTop)||0;
+   const cellW=(grid.clientWidth-px-(parseFloat(style.paddingRight)||0)-gap*(c.width-1))/c.width,cellH=(grid.clientHeight-py-(parseFloat(style.paddingBottom)||0)-gap*(c.height-1))/c.height;
+   const cx=Math.floor((e.clientX-rect.left-grid.clientLeft-px)/(cellW+gap)),cy=Math.floor((e.clientY-rect.top-grid.clientTop-py)/(cellH+gap));
+   const x=cx-drag.dx,y=cy-drag.dy,ok=boxInventory.transact(s,drag.from,id,drag.q.id,x,y,false);return {grid,id,x,y,cx,cy,ok};
+ }
+ function preview(e){
+   clear();const t=target(e);if(!t)return;
+   for(const cell of t.grid.querySelectorAll('.inventory-cell')){
+     const x=Number(cell.dataset.x),y=Number(cell.dataset.y);
+     if(t.ok?x>=t.x&&x<t.x+drag.q.bag[0]&&y>=t.y&&y<t.y+drag.q.bag[1]:x===t.cx&&y===t.cy)cell.classList.add(t.ok?'surface-drop-ok':'surface-drop-bad');
+   }
+   t.grid.classList.add(t.ok?'surface-drop-ok':'surface-drop-bad');
+ }
+ dialog.addEventListener('pointerdown',e=>{
+   if(e.button!==0||drag)return;const item=e.target.closest('[data-inventory-item]'),grid=item?.closest('[data-inventory-grid]');if(!grid)return;
+   const from=grid.dataset.inventoryGrid,q=boxInventory.grid(s,from)?.items.find(i=>i.id===item.dataset.inventoryItem);if(!q)return;
+   const rect=item.getBoundingClientRect();drag={pointerId:e.pointerId,from,q,dx:Math.min(q.bag[0]-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*q.bag[0]))),dy:Math.min(q.bag[1]-1,Math.max(0,Math.floor((e.clientY-rect.top)/rect.height*q.bag[1]))),sx:e.clientX,sy:e.clientY,moved:false};
+ });
+ dialog.addEventListener('pointermove',e=>{
+   if(!drag||drag.pointerId!==e.pointerId)return;
+   if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
+   e.preventDefault();if(!drag.moved){drag.moved=true;dialog.setPointerCapture(e.pointerId);drag.ghost=document.createElement('div');drag.ghost.className='surface-drag-ghost';drag.ghost.textContent=drag.q.name||inkLabels[drag.q.type]||'物品';dialog.append(drag.ghost)}
+   drag.ghost.style.left=(e.clientX+14)+'px';drag.ghost.style.top=(e.clientY+14)+'px';
+   // Scroll the bag itself when dragging toward the edge, especially on mobile.
+   const rect=dialog.getBoundingClientRect();if(e.clientY>rect.bottom-35)dialog.scrollTop+=12;else if(e.clientY<rect.top+35)dialog.scrollTop-=12;
+   preview(e);
+ });
+ dialog.addEventListener('pointerup',e=>{
+   if(!drag||drag.pointerId!==e.pointerId)return;const d=drag,t=d.moved?target(e):null;finish();if(!d.moved)return;e.preventDefault();
+   const ok=t?.ok&&boxInventory.transact(s,d.from,t.id,d.q.id,t.x,t.y,true);
+   if(ok){save();refreshInkUI()}$('box-status').textContent=ok?'已移動物品。':'無法放置，物品仍在原處。';
+ });
+ for(const event of ['pointercancel','lostpointercapture','close'])dialog.addEventListener(event,finish);
+})();
 function appendPortableGrid(root,q){
      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:6px 0';
      const col=Math.floor((px-floor.x)/GRID),row=Math.floor((py-floor.y)/GRID);
@@ -14,11 +70,8 @@ function refreshBoxUI(){
    b.onclick=()=>{if(boxInventory.fold(s,q.id)){save();refreshInkUI()}else $('box-status').textContent='背包空間不足或紙箱非空。'};row.append(name,b);root.append(row);
    if(s.room==='study')appendPortableGrid(root,q);
    if(!q.folded){
-     const inside=containerRules.interior(q),grid=document.createElement('div');
-     grid.style.cssText='display:grid;grid-template-columns:repeat('+inside.width+',1fr);grid-template-rows:repeat('+inside.height+',32px);gap:2px;background:#b79a74;padding:4px;margin:6px 0';
-     for(let y=0;y<inside.height;y++)for(let x=0;x<inside.width;x++){const cell=document.createElement('span');cell.style.cssText='background:#e8d6b7;grid-column:'+(x+1)+';grid-row:'+(y+1);grid.append(cell)}
+     const inside=containerRules.interior(q),grid=renderInventoryGrid(q.id,inside);
      const move=(id,into)=>{if(boxInventory.move(s,q.id,id,into)){save();refreshInkUI()}else $('box-status').textContent='空間不足或物品不能收納。'};
-     for(const item of inside.items){const btn=document.createElement('button');btn.textContent=item.name||item.id;btn.title='取回 '+btn.textContent;btn.style.cssText='z-index:1;min-width:0;padding:2px;grid-column:'+(item.x+1)+' / span '+item.bag[0]+';grid-row:'+(item.y+1)+' / span '+item.bag[1];btn.onclick=()=>move(item.id,false);grid.append(btn)}
      root.append(grid);
      const select=document.createElement('select');for(const item of s.ownedFurniture.filter(i=>i.location==='bag'&&i.id!==q.id&&!containerRules.active(i))){const o=document.createElement('option');o.value=item.id;o.textContent=item.name||item.id;select.append(o)}
      const put=document.createElement('button');put.textContent='放入紙箱';put.disabled=!select.options.length;put.onclick=()=>move(select.value,true);const controls=document.createElement('div');controls.append(select,put);root.append(controls);

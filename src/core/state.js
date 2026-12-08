@@ -52,10 +52,7 @@ function refreshInkUI(){
      const count=document.createElement('strong');count.textContent=s.inks[type]+' 滴';
      line.append(name,count);inventory.append(line);
    }
-   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,24px);gap:2px;margin:10px 0;background:#c8b89e;padding:3px';
-   for(let i=0;i<100;i++){const cell=document.createElement('span');cell.style.cssText='background:#f1e6d1;grid-column:'+(i%10+1)+';grid-row:'+(Math.floor(i/10)+1);grid.append(cell)}
-   for(const q of s.inkItems.filter(q=>q.location==='bag')){const b=document.createElement('button');b.style.cssText='grid-column:'+(q.x+1)+';grid-row:'+(q.y+1)+' / span 2;z-index:1;padding:0;font-size:10px;min-width:0';b.textContent=inkLabels[q.type].slice(0,2)+' '+q.amount;b.title=inkLabels[q.type]+' '+q.amount+'滴';grid.append(b)}
-   for(const q of s.ownedFurniture.filter(q=>q.location==='bag')){const b=document.createElement('button');b.style.cssText='grid-column:'+(q.x+1)+' / span '+q.bag[0]+';grid-row:'+(q.y+1)+' / span '+q.bag[1]+';z-index:1;padding:0;font-size:10px;min-width:0;background:#d9bd90';b.textContent=q.name;b.title=q.name;grid.append(b)}
+   const grid=typeof renderInventoryGrid==='function'?renderInventoryGrid('bag',boxInventory.bag(s)):document.createElement('div');
    inventory.append(grid);
    const note=document.createElement('small');note.textContent='背包 '+([...s.inkItems,...s.ownedFurniture].filter(q=>q.location==='bag').reduce((n,q)=>n+q.bag[0]*q.bag[1],0))+' / 100 格；書寫檯 '+s.inkItems.filter(q=>q.location==='desk').length+' 件；舊存檔暫存 '+s.inkItems.filter(q=>q.location==='legacy').length+' 件';inventory.append(note);
  }

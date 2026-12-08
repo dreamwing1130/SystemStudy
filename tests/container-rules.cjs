@@ -14,3 +14,22 @@ console.log('OK container rules');
  global.containerRules=r;const boxes=require('../src/features/furniture/box-state.js');const s=boxes.init({inkItems:[],ownedFurniture:[]});assert.equal(boxes.grant(s,'normal'),true);assert.equal(boxes.fold(s,s.ownedFurniture[0].id),true);assert.equal(s.ownedFurniture[0].folded,false);assert.equal(boxes.fold(s,s.ownedFurniture[0].id),true);assert.equal(boxes.deposit(s,s.ownedFurniture[0].id),true);assert.equal(s.boxRack.normal,1);assert.equal(boxes.withdraw(s,'normal'),true);assert.equal(s.boxRack.normal,0);
 
 const boxId=s.ownedFurniture[0].id;assert.equal(boxes.fold(s,boxId),true);s.ownedFurniture.push({id:'toy2',name:'toy',location:'bag',bag:[1,1],x:3,y:0});assert.equal(boxes.move(s,boxId,'toy2',true),true);assert.equal(s.ownedFurniture.length,1);assert.equal(s.ownedFurniture[0].items[0].id,'toy2');assert.equal(boxes.fold(s,boxId),false);assert.equal(boxes.move(s,boxId,'toy2',false),true);assert.equal(s.ownedFurniture.length,2);
+
+// Explicit anchors, same-grid rearrangement, cross-grid transfer and atomic rejection.
+assert.equal(boxes.transact(s,'bag','bag','toy2',9,9,true),true);
+assert.equal(s.ownedFurniture.find(q=>q.id==='toy2').x,9);
+assert.equal(boxes.transact(s,'bag',boxId,'toy2',2,2,true),true);
+assert.equal(s.ownedFurniture.find(q=>q.id===boxId).items[0].x,2);
+assert.equal(boxes.transact(s,boxId,boxId,'toy2',0,1,true),true);
+assert.equal(s.ownedFurniture.find(q=>q.id===boxId).items[0].y,1);
+const unchanged=JSON.stringify(s);
+assert.equal(boxes.transact(s,boxId,'bag','toy2',0,0,true),false);
+assert.equal(boxes.transact(s,'bag',boxId,boxId,0,0,true),false);
+assert.equal(JSON.stringify(s),unchanged);
+assert.equal(boxes.transact(s,boxId,'bag','toy2',8,8,true),true);
+s.inkItems.push({id:'ink-test',type:'brush',amount:50,location:'bag',bag:[1,2],x:9,y:0});
+assert.equal(boxes.transact(s,'bag','bag','ink-test',9,2,true),true);
+const inkBefore=JSON.stringify(s);
+assert.equal(boxes.transact(s,'bag',boxId,'ink-test',0,0,true),false);
+assert.equal(JSON.stringify(s),inkBefore);
+console.log('OK exact inventory transactions');
