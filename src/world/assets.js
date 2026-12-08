@@ -35,14 +35,14 @@ const roomAssets=(()=>{
    const record={legacy,variants,get status(){return variants[0].status==='loading'?'loading':variants.some(v=>v.status==='ready')?'ready':variants.some(v=>v.status==='loading')?'loading':ensureFallback()}};
    cache.set(id,record);return record;
  }
- function tile(ctx,id,x,y,w,h,grid){
+ function tile(ctx,id,x,y,w,h,grid,clip=null){
    const spec=specs[id],record=load(id);
    if(!spec||record?.status!=='ready'||w<=0||h<=0||grid<=0)return false;
    const variants=record.variants.filter(v=>v.status==='ready');
    const step=4*grid;
    ctx.save();
    try{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-     for(let row=0;row<Math.ceil(h/step);row++)for(let col=0;col<Math.ceil(w/step);col++){
+     for(let row=Math.max(0,clip?Math.floor((clip.y-y)/step):0);row<Math.min(Math.ceil(h/step),clip?Math.ceil((clip.y+clip.h-y)/step):Math.ceil(h/step));row++)for(let col=Math.max(0,clip?Math.floor((clip.x-x)/step):0);col<Math.min(Math.ceil(w/step),clip?Math.ceil((clip.x+clip.w-x)/step):Math.ceil(w/step));col++){
        const dx=x+col*step,dy=y+row*step;
        if(variants.length){const n=((Math.imul(col+1,73856093)^Math.imul(row+1,19349663))>>>0)%variants.length;ctx.drawImage(variants[n].image,dx,dy,step,step);}
        else{ctx.drawImage(record.legacy.image,dx,dy,step,step);}

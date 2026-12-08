@@ -329,6 +329,12 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.ok(metrics.counts['draw frames']>idleStart,'movement must wake rendering');
    fs.writeFileSync(path.join(ART,'browser-performance.json'),JSON.stringify(metrics,null,2));
    await page.evaluate(()=>{performanceMonitor.set(false);settings.quality='standard';draw()});
+   // An unrelated points update must preserve the book and glyph DOM nodes.
+   assert.equal(await page.evaluate(()=>{s.inv['測']=2;s.invOrder['測']=++s.invSeq;renderEconomyView({pen:false});const book=$('books').firstElementChild,tile=$('inventory').querySelector('[data-glyph="測"]');s.points++;renderEconomyView({pen:false});const same=book===$('books').firstElementChild&&tile===$('inventory').querySelector('[data-glyph="測"]');s.inv['測']=3;renderEconomyView({pen:false});return same&&tile===$('inventory').querySelector('[data-glyph="測"]')&&tile.lastElementChild.textContent==='×3'}),true);
+   // A burst of deferred updates stays in memory until flushed; urgent save cancels the timer.
+   assert.equal(await page.evaluate(()=>{save();const prior=localStorage.getItem(SAVE_KEY);s.notebook.draft='測試草稿';saveScheduler.defer();saveScheduler.defer();const unchanged=localStorage.getItem(SAVE_KEY)===prior;saveScheduler.flush();return unchanged&&!saveScheduler.pending&&JSON.parse(localStorage.getItem(SAVE_KEY)).notebook.draft==='測試草稿'}),true);
+   // Force a synthetic oversized background, then change view and release all chunks.
+   assert.equal(await page.evaluate(()=>{const view={x:bounds.left,y:wall.y,w:8,h:8};drawRoomLayer(false,32,view);const old=roomChunks?.entries.values().next().value?.layer;if(!old)return false;drawRoomLayer(false,32,{...view,x:bounds.left+80});const released=old.width===0&&old.height===0;releaseRoomChunks();draw();return released&&roomChunks===null}),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

@@ -23,19 +23,22 @@ function loadSave(){
 let s=loadSave();
 if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen='ballpoint';
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
-function save(){if(typeof wakeWorld==='function')wakeWorld();const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;try{return persistSave()}finally{if(typeof performanceMonitor!=='undefined'){performanceMonitor.end('save',started);performanceMonitor.count('save attempts')}}}
-function persistSave(){
- if(typeof cancelDraftSave==='function')cancelDraftSave();
+const saveScheduler=saveSchedulerRules.create(writeSave,{schedule:(fn,ms)=>setTimeout(fn,ms),cancel:id=>clearTimeout(id)});
+function save(options){return saveScheduler.immediate(options)}
+function writeSave(options){if(typeof wakeWorld==='function')wakeWorld();const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;try{return persistSave(options)}finally{if(typeof performanceMonitor!=='undefined'){performanceMonitor.end('save',started);performanceMonitor.count('save attempts')}}}
+function persistSave({ifChanged=false}={}){
  if(saveHealth.blocked)return false;
  try{
    s.saveVersion=saveSchema.version;const raw=JSON.stringify(s);
+   if(ifChanged&&saveHealth.state==='saved'&&raw===saveHealth.lastGood){performanceMonitorIfPresent('unchanged save skips');return true}
    if(!saveHealth.backupDone&&saveHealth.lastGood!==null&&saveHealth.lastGood!==raw){
      // Keep the previous session snapshot; never sacrifice the primary write to update the backup.
      try{localStorage.setItem(BACKUP_KEY,saveHealth.lastGood);saveHealth.backupDone=true}catch(e){saveHealth.backupDone=true}
    }
-   localStorage.setItem(SAVE_KEY,raw);saveHealth.lastGood=raw;saveStatus('saved','已儲存');return true;
+   localStorage.setItem(SAVE_KEY,raw);performanceMonitorIfPresent('primary writes');saveHealth.lastGood=raw;saveStatus('saved','已儲存');return true;
  }catch(e){saveStatus('failed','存檔失敗！目前進度尚未保存，請匯出備份或重試。');return false}
 }
+function performanceMonitorIfPresent(key){if(typeof performanceMonitor!=='undefined')performanceMonitor.count(key)}
 function exportLocalSave(original=false){
  const raw=original?saveHealth.original:JSON.stringify(s,null,2);if(raw===null)return;
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=original?'systemstudy-original-save.json':'systemstudy-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -57,7 +60,7 @@ function replaceLocalSave(raw,promptMessage){
  if(!window.confirm(promptMessage||'確定載入存檔？原本本機資料及目前進度會先備份，成功後重新載入遊戲。\n匯入積分：'+data.points+'；書籍：'+data.unlocked.length+' 本。'))return false;
  const result=saveRecovery.importText(localStorage,SAVE_KEY,raw,s,validateImportedSave);
  if(!result.ok){recoveryMessage('復原失敗（'+(result.reason==='archive'?'無法建立復原前備份':result.reason==='write'?'無法寫入存檔':'存檔驗證失敗')+'），未重新載入遊戲。');return false}
- if(typeof cancelDraftSave==='function')cancelDraftSave();saveHealth.blocked=true;
+ saveScheduler.clear();saveHealth.blocked=true;
  location.reload();return true;
 }
 function restorePreviousSave(){
@@ -107,8 +110,8 @@ function inkSummary(){const n=inkRules.totals(s);return '萬能 '+n.universal+' 
 function refreshInkUI(){
  const el=$('ink'),menu=$('menu-ink'),inventory=$('ink-inventory');
  const summary=inkSummary();
- if(el)el.textContent=summary;
- if(menu)menu.textContent=summary;
+ if(el&&el.textContent!==summary)el.textContent=summary;
+ if(menu&&menu.textContent!==summary)menu.textContent=summary;
  if(inventory&&$('bag-dialog')?.open){
    if(typeof refreshBoxUI==='function')refreshBoxUI();
    inventory.replaceChildren();

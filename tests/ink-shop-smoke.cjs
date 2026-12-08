@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save-schema.js')+'\n'+read('src/gameplay/ink-rules.js')+'\n'+read('src/gameplay/book-rules.js')+'\n'+read('src/core/state.js');
+const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save-schema.js')+'\n'+read('src/gameplay/ink-rules.js')+'\n'+read('src/gameplay/book-rules.js')+'\n'+read('src/core/save-scheduler.js')+'\n'+read('src/core/state.js');
 const catalogSrc=read('src/features/furniture/catalog.js');
 const dom={getElementById:()=>null};
 function bootState(saved){
@@ -243,3 +243,19 @@ const renderItems=[table,low],actor={player:true,x:0,y:0,w:11,h:11,depthKey:tabl
 function legacyQueue(objects){const sorted=objects.map((q,i)=>({q,i})).sort((a,b)=>(a.q.depthKey??a.q.y+a.q.h)-(b.q.depthKey??b.q.y+b.q.h)||a.i-b.i).map(a=>a.q);for(const q of objects){if(q.player)continue;const parent=objects.find(p=>!p.player&&geom.under(p,q,11));if(!parent)continue;const i=sorted.indexOf(q),j=sorted.indexOf(parent);if(i>j){sorted.splice(i,1);sorted.splice(j,0,q)}}return sorted}
 for(let y=-20;y<=60;y++){actor.depthKey=y;assert.deepEqual(Array.from(geom.renderQueue(renderItems,11,actor)),legacyQueue([...renderItems,actor]))}
 console.log('OK spatial index invalidation and original occlusion ordering');
+
+const schedulerRules=require('../src/core/save-scheduler.js');const pendingTimers=new Map();let timerId=0,writes=0;
+const scheduler=schedulerRules.create(()=>++writes,{schedule:(fn,ms)=>{pendingTimers.set(++timerId,{fn,ms});return timerId},cancel:id=>pendingTimers.delete(id)});
+scheduler.defer();scheduler.defer();scheduler.defer();assert.equal(writes,0);assert.equal(pendingTimers.size,2);
+assert.equal(scheduler.flush(),1);assert.equal(pendingTimers.size,0);assert.equal(scheduler.pending,false);
+scheduler.defer();assert.equal(scheduler.immediate(),2);assert.equal(pendingTimers.size,0);assert.equal(scheduler.flush(),true);assert.equal(writes,2);
+scheduler.defer();[...pendingTimers.values()].find(t=>t.ms===1500).fn();assert.equal(writes,3);assert.equal(pendingTimers.size,0);
+console.log('OK bounded save scheduler and immediate critical writes');
+
+// Conservative visibility: elevated art, overhang and unknown image dimensions.
+const visual={x:44,y:88,w:11,h:11,height:4};
+const vb=geom.visibleBounds(visual,11);assert.equal(geom.visible(vb,{x:45,y:45,w:8,h:8}),true);assert.equal(geom.visible(vb,{x:200,y:200,w:8,h:8}),false);
+assert.equal(geom.visible(geom.visibleBounds(visual,11,{x:0,y:0,w:70,h:100}),{x:1,y:1,w:1,h:1}),true);
+assert.equal(geom.visible(geom.visibleBounds(visual,11,null),{x:200,y:200,w:8,h:8}),true);
+assert.equal(geom.visible(geom.visibleBounds(visual,11,undefined,[{x:0,y:0,w:10,h:10}]),{x:1,y:1,w:2,h:2}),true);
+console.log('OK conservative render bounds and unknown-art fallback');

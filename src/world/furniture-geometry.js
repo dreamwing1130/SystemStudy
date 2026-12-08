@@ -73,6 +73,14 @@ const furnitureGeometry=(()=>{
    queue.splice(lo,0,player);return data.reorder(queue);
  }
  function spatialQuery(objects,rect,grid){return layout(objects,grid).query(rect)}
+ // Rendering bounds are intentionally distinct from collision and include height, shadow and overhang.
+ function visibleBounds(f,grid,art,children=[]){
+   if(art===null)return null;
+   const pad=2*grid;let x=f.x-pad,y=f.y-Math.max(0,f.height||0)*grid-pad,right=f.x+f.w+pad,bottom=f.y+f.h+pad;
+   for(const q of [art,...children]){if(q===null)return null;if(!q)continue;x=Math.min(x,q.x);y=Math.min(y,q.y);right=Math.max(right,q.x+q.w);bottom=Math.max(bottom,q.y+q.h)}
+   return {x,y,w:right-x,h:bottom-y};
+ }
+ function visible(rect,view){return rect===null||!rect||!view||overlap(rect,view)}
  // Rotation is clockwise in floor coordinates (x right, y down).
  function turns(n){if(!Number.isInteger(n))throw new RangeError('invalid rotation');return ((n%4)+4)%4}
  function rotateMatrix(matrix,n=1){
@@ -98,5 +106,5 @@ const furnitureGeometry=(()=>{
      containers:(spec.containers||[]).map(q=>q.anchor?{...q,anchor:rotateRect(q.anchor,w,d,k)}:{...q}),
      direction:['front','right','back','left'][k]};
  }
- return {cells,overlap,blocks,actorBlocks,rotateMatrix,rotateRect,orient,under,floorBlocks,surfacePosition,renderQueue,spatialQuery,layout};
+ return {cells,overlap,blocks,actorBlocks,rotateMatrix,rotateRect,orient,under,floorBlocks,surfacePosition,renderQueue,spatialQuery,layout,visibleBounds,visible};
 })();
