@@ -178,6 +178,24 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-1');
    await page.getByRole('button',{name:'第 3 層 格 2,1',exact:true}).click();
    assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-3');
+   // Real pointer drag, including an invalid drop and a transfer back to the backpack.
+   async function dragSurface(source,target,expectedHighlight){
+     await source.scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();
+     const a=await source.boundingBox(),b=await target.boundingBox();
+     assert.ok(a&&b,'drag endpoints must be rendered');
+     await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+     await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:12});
+     if(expectedHighlight)assert.ok(await target.evaluate((el,cls)=>el.classList.contains(cls),expectedHighlight),'drop feedback missing');
+     await page.mouse.up();
+   }
+   await dragSurface(page.locator('[data-surface-cell="shelf-3"][data-x="0.5"][data-y="0"]'),page.locator('[data-surface-cell="shelf-2"][data-x="1"][data-y="0"]'),'surface-drop-ok');
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-2');
+   await dragSurface(page.locator('.surface-item-chip[data-drag-id="surface-test-0"]'),page.locator('#shelf-organizer-dialog h2'));
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-2');
+   await dragSurface(page.locator('.surface-item-chip[data-drag-id="surface-test-0"]'),page.locator('[data-surface-bag] strong'));
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'bag');
+   await dragSurface(page.locator('.surface-item-chip[data-drag-id="surface-test-0"]'),page.locator('[data-surface-cell="shelf-3"][data-x="0.5"][data-y="0"]'),'surface-drop-ok');
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').surfaceId),'shelf-3');
    await page.screenshot({path:path.join(ART,'shelf-organizer.png')});
    await page.locator('#shelf-organizer-close').click();await page.waitForFunction(()=>!active);
    await page.reload({waitUntil:'load'});
