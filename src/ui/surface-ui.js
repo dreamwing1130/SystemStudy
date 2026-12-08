@@ -1,41 +1,5 @@
-// Procedural tabletop editor: half-cell anchors, overlapping micro items permitted.
-function attachDeskSurfaceUI(f){
- const ui=document.createElement('details');ui.id='desk-surface-ui';
- const head=document.createElement('summary');head.textContent='桌面物品整理';const body=document.createElement('div');ui.append(head,body);
- const notice=document.createElement('p');notice.setAttribute('role','status');
- function update(message=''){
-   body.replaceChildren();notice.textContent=message;
-   const surface=f.space.surfaces.find(q=>q.id==='top'),step=surface.step;
-   const select=document.createElement('select');select.setAttribute('aria-label','選擇桌面物品');
-   const choices=()=>[...surfaceWorld.eligible(f),...surfaceWorld.items(f,'top')];
-   for(const q of choices()){const o=document.createElement('option');o.value=q.id;o.textContent=(q.location==='surface'?'移動｜':'背包｜')+q.name;select.append(o)}
-   const label=document.createElement('p');label.textContent='選擇背包或桌面物品，再點半格放置或移動。微型物品可以重疊。';body.append(label,select);
-   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+Math.round(surface.width/step)+',1fr);gap:3px;margin:8px 0';
-   function drawGrid(){
-     grid.replaceChildren();const q=choices().find(i=>i.id===select.value);
-     for(let y=0;y<surface.depth;y+=step)for(let x=0;x<surface.width;x+=step){
-       const b=document.createElement('button');b.type='button';b.textContent=(x/step+1)+','+(y/step+1);b.setAttribute('aria-label','桌面格 '+b.textContent);
-       b.disabled=!q||!surfaceWorld.position(f,surface.id,q,x,y);b.style.cssText='min-width:0;padding:6px 0;background:'+(b.disabled?'#bca89e':'#8da98a');
-       b.onclick=()=>{const ok=surfaceWorld.place(select.value,f.instanceId,surface.id,x,y);if(ok)refreshInkUI();update(ok?'已放置。':'不能放置於此。')};grid.append(b);
-     }
-   }
-   select.onchange=drawGrid;drawGrid();body.append(grid);
-   const caption=document.createElement('p');caption.textContent='桌面上 '+surfaceWorld.items(f,'top').length+' 件';body.append(caption);
-   for(const q of surfaceWorld.items(f,'top')){
-     const b=document.createElement('button');b.type='button';const local=surfaceWorld.localRect(f,q);b.textContent='取回 '+q.name+'（'+(local.x/step+1)+','+(local.y/step+1)+'）';
-     b.onclick=()=>{const ok=surfaceWorld.pickup(q.id,f.instanceId);if(ok)refreshInkUI();update(ok?'已取回。':'背包空間不足。')};body.append(b);
-   }
-   body.append(notice);
- }
- update();$('panel-body').prepend(ui);
-}
-
-// Separate free shelf organizer; the existing reading panel and rewards stay untouched.
-function openShelfOrganizer(f){
- const dialog=$('shelf-organizer-dialog'),root=$('shelf-organizer-body');
- if(s.room!=='study'||!f?.instanceId||!s.spaceSigned)return;
- openDialog(dialog);if(!dialog.open)return;
- let selectedId='',drag=null,suppressClick=false;
+function bindSurfaceDrag(root,dialog,f,onChange){
+ let drag=null,suppressClick=false;
  function clearPreview(){
    root.querySelectorAll('.surface-drop-ok,.surface-drop-bad').forEach(el=>el.classList.remove('surface-drop-ok','surface-drop-bad'));
  }
@@ -79,13 +43,62 @@ function openShelfOrganizer(f){
    const moved=drag.moved,q=drag.q,target=moved?dropTarget(e):null;endDrag();
    if(!moved)return;
    e.preventDefault();suppressClick=true;setTimeout(()=>{suppressClick=false},0);
-   if(!target?.ok){render('未移動：請放在有效格位或背包區。');return}
+   if(!target?.ok){onChange(q.id,'未移動：請放在有效格位或背包區。');return}
    const ok=target.bag?surfaceWorld.pickup(q.id,f.instanceId):surfaceWorld.place(q.id,f.instanceId,target.surfaceId,target.x,target.y);
-   selectedId=q.id;if(ok)refreshInkUI();render(ok?(target.bag?'已取回背包。':'已移動。'):'無法移動，物品仍在原處。');
+   if(ok)refreshInkUI();onChange(q.id,ok?(target.bag?'已取回背包。':'已移動。'):'無法移動，物品仍在原處。');
  };
  root.onpointercancel=endDrag;root.onlostpointercapture=endDrag;
  if(root._surfaceClickGuard)root.removeEventListener('click',root._surfaceClickGuard,true);root._surfaceClickGuard=e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation()}};root.addEventListener('click',root._surfaceClickGuard,true);
  dialog.addEventListener('close',endDrag,{once:true});
+ return endDrag;
+}
+
+// Procedural tabletop editor: half-cell anchors, overlapping micro items permitted.
+function attachDeskSurfaceUI(f){
+ const ui=document.createElement('details');ui.id='desk-surface-ui';
+ const head=document.createElement('summary');head.textContent='桌面物品整理';const body=document.createElement('div');ui.append(head,body);
+ const notice=document.createElement('p');notice.setAttribute('role','status');
+ let selectedId='';bindSurfaceDrag(body,$('panel'),f,(id,message)=>{selectedId=id;update(message)});
+ function update(message=''){
+   body.replaceChildren();notice.textContent=message;
+   const surface=f.space.surfaces.find(q=>q.id==='top'),step=surface.step;
+   const select=document.createElement('select');select.setAttribute('aria-label','選擇桌面物品');
+   const choices=()=>[...surfaceWorld.eligible(f),...surfaceWorld.items(f,'top')];
+   for(const q of choices()){const o=document.createElement('option');o.value=q.id;o.textContent=(q.location==='surface'?'移動｜':'背包｜')+q.name;select.append(o)}
+   if(choices().some(q=>q.id===selectedId))select.value=selectedId;else selectedId=select.value;
+   const label=document.createElement('p');label.textContent='直接拖移物品到桌面或背包；也可選擇物品後點擊半格。微型物品可重疊。';body.append(label,select);
+   const bag=document.createElement('div');bag.className='surface-bag-zone';bag.dataset.surfaceBag='true';const title=document.createElement('strong');title.textContent='背包（拖回此處取回）';bag.append(title);
+   for(const q of surfaceWorld.eligible(f)){const chip=document.createElement('button');chip.type='button';chip.className='surface-item-chip';chip.dataset.dragId=q.id;chip.textContent=q.name;chip.onclick=()=>{selectedId=q.id;update()};bag.append(chip)}body.append(bag);
+   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+Math.round(surface.width/step)+',1fr);gap:3px;margin:8px 0';
+   function drawGrid(){
+     grid.replaceChildren();const q=choices().find(i=>i.id===select.value);
+     for(let y=0;y<surface.depth;y+=step)for(let x=0;x<surface.width;x+=step){
+       const b=document.createElement('button');b.type='button';const coord=(x/step+1)+','+(y/step+1);b.setAttribute('aria-label','桌面格 '+coord);b.dataset.surfaceCell=surface.id;b.dataset.x=x;b.dataset.y=y;
+       const here=surfaceWorld.items(f,surface.id).filter(q=>{const p=surfaceWorld.localRect(f,q);return p&&x>=p.x&&x<p.x+p.width&&y>=p.y&&y<p.y+p.depth});b.textContent=here.length?here.map(q=>q.name).join('／'):coord;
+       if(here.length){b.dataset.dragId=here[here.length-1].id;b.classList.add('surface-item-cell')}
+       const ok=!!q&&!!surfaceWorld.position(f,surface.id,q,x,y);b.setAttribute('aria-disabled',String(!ok));b.style.cssText='min-width:0;padding:6px 0;background:'+(ok?'#8da98a':'#bca89e');
+       b.onclick=()=>{const ok=surfaceWorld.place(select.value,f.instanceId,surface.id,x,y);if(ok)refreshInkUI();update(ok?'已放置。':'不能放置於此。')};grid.append(b);
+     }
+   }
+   select.onchange=()=>{selectedId=select.value;drawGrid()};drawGrid();body.append(grid);
+   const caption=document.createElement('p');caption.textContent='桌面上 '+surfaceWorld.items(f,'top').length+' 件';body.append(caption);
+   for(const q of surfaceWorld.items(f,'top')){
+     const chip=document.createElement('button');chip.type='button';chip.className='surface-item-chip';chip.dataset.dragId=q.id;chip.textContent='移動 '+q.name;chip.onclick=()=>{selectedId=q.id;update()};body.append(chip);
+     const b=document.createElement('button');b.type='button';const local=surfaceWorld.localRect(f,q);b.textContent='取回 '+q.name+'（'+(local.x/step+1)+','+(local.y/step+1)+'）';
+     b.onclick=()=>{const ok=surfaceWorld.pickup(q.id,f.instanceId);if(ok)refreshInkUI();update(ok?'已取回。':'背包空間不足。')};body.append(b);
+   }
+   body.append(notice);
+ }
+ update();$('panel-body').prepend(ui);
+}
+
+// Separate free shelf organizer; the existing reading panel and rewards stay untouched.
+function openShelfOrganizer(f){
+ const dialog=$('shelf-organizer-dialog'),root=$('shelf-organizer-body');
+ if(s.room!=='study'||!f?.instanceId||!s.spaceSigned)return;
+ openDialog(dialog);if(!dialog.open)return;
+ let selectedId='';
+ bindSurfaceDrag(root,dialog,f,(id,message)=>{selectedId=id;render(message)});
  function render(message=''){
    root.replaceChildren();
    const choices=[...surfaceWorld.eligible(f),...surfaceWorld.items(f)];

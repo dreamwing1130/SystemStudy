@@ -205,6 +205,18 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.getByRole('button',{name:'取回 魔術方塊',exact:true}).click();
    assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'bag');
    await page.locator('#shelf-organizer-close').click();await page.waitForFunction(()=>!active);
+   // Shared drag controller works in the tabletop editor too, including rotated desks.
+   await page.evaluate(()=>{const f=furniture.find(f=>f.catalogId==='desk-writing-001');px=f.x+f.w/2;py=f.y+f.h+GRID/2});
+   await page.waitForTimeout(230);await page.keyboard.press('Enter');
+   await page.locator('#desk-surface-ui summary').click();
+   const deskUI=page.locator('#desk-surface-ui');
+   const deskChip=deskUI.locator('.surface-item-chip[data-drag-id="surface-test-0"]');
+   const deskCell=deskUI.locator('[data-surface-cell="top"][data-x="0"][data-y="0"]');
+   await dragSurface(deskChip,deskCell,'surface-drop-ok');
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'surface');
+   await dragSurface(deskUI.locator('.surface-item-chip[data-drag-id="surface-test-0"]'),deskUI.locator('[data-surface-bag] strong'));
+   assert.equal(await page.evaluate(()=>s.ownedFurniture.find(q=>q.id==='surface-test-0').location),'bag');
+   await page.screenshot({path:path.join(ART,'desk-organizer.png')});
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
