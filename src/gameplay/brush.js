@@ -5,7 +5,22 @@ function brushWeight(c,p){let need=0;for(const i of s.unlocked)need+=(counts(boo
 
 function makeBrushRecipes(p){const cs=pool(),recipes={};for(const stroke of ['丶','一','丨','丿','乛']){if(!cs.length)break;recipes[stroke]=priorityGlyph(cs)}return recipes}
 
-function brushMerge(a,b){const p=extraState(),x=p.board[a],y=p.board[b];if(!x||a===b)return;if(!y){p.board[b]=x;p.board[a]=null}else if(x.kind==='stroke'&&y.kind==='stroke'&&x.c===y.c){const c=p.recipes?.[x.c];if(!c)return;p.board[b]={kind:'char',c,sources:[...(x.sources||['universal']),...(y.sources||['universal'])]};p.board[a]=null;penSfx('merge')}else if(x.kind==='char'&&y.kind==='char'&&x.c===y.c){award(x.c,1);p.board[a]=p.board[b]=null;unlock();penSfx('collect')}else return;p.selected=[];save();render()}
+function mergeBrush(state,p,a,b){
+ if(state.pen!=='brush'||state.penStates?.brush!==p||!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>=p.board.length||b>=p.board.length)return null;
+ const x=p.board[a],y=p.board[b];if(!x||a===b)return null;
+ let kind;
+ if(!y){p.board[b]=x;p.board[a]=null;kind='move'}
+ else if(x.kind==='stroke'&&y.kind==='stroke'&&x.c===y.c){
+ const c=p.recipes?.[x.c];if(!c)return null;
+ p.board[b]={kind:'char',c,sources:[...(x.sources||['universal']),...(y.sources||['universal'])]};p.board[a]=null;kind='merge';
+ }else if(x.kind==='char'&&y.kind==='char'&&x.c===y.c){awardGlyph(state,x.c,1);p.board[a]=p.board[b]=null;kind='collect'}
+ else return null;
+ p.selected=[];return kind;
+}
+function brushMerge(a,b){
+ const p=extraState(),kind=mutateGame('brush.merge',['penStates','glyphs'],state=>mergeBrush(state,p,a,b));
+ if(!kind)return;if(kind==='collect')unlock();if(kind!=='move')penSfx(kind);save();render();
+}
 
 function brushRefund(p){return p.board.reduce((n,x)=>n+(x?.kind==='char'?2:x?.kind==='stroke'?1:0),0)}
 
