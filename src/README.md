@@ -1,40 +1,16 @@
-# Source layout
+# Source layout · Beta 0.25.11
 
-Classic scripts load synchronously in index.html in the original execution order. Shared globals are intentional during this first refactor; do not reorder or add async/defer independently. No build step.
+No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 
-- `core/state.js`
-- `gameplay/ballpoint.js`
-- `gameplay/typewriter.js`
-- `gameplay/other-pens.js`
-- `gameplay/economy-books.js`
-- `core/settings-audio.js`
-- `world/room-state.js`
-- `world/furniture-geometry.js` — independent actor and placement mask geometry; actor collision integrated, placement remains conservative; clockwise orientation transforms masks, surfaces and room-space container anchors.
-- `world/furniture.js`
-- `world/assets.js` — cached raster assets, tiled drawing and procedural fallback.
-- `world/render.js`
-- `world/movement.js`
-- `world/shop-world.js` — stationery shop scene, shelf catalog, basket and checkout
-- `ui/dialogs.js`
-- `ui/controls.js`
+| Area | Modules and ownership |
+|---|---|
+| Core | state.js: compatibility facade and live state; save-schema.js: versioned validation; save-recovery.js: validated replacement and archive; bootstrap.js: single startup; settings-audio.js: settings and audio |
+| Gameplay | ink-rules.js / book-rules.js: explicit-state transactions; glyph-rules.js: shared glyph rewards and sampling; ballpoint.js, fountain.js, quill.js, brush.js, typewriter.js: five pen modes; other-pens.js: shared pen controller and view; economy-books.js: book/notebook view and orchestration |
+| Furniture | features/furniture/catalog.js: stable definitions; stack-rules.js / container-rules.js: capacity and transfer rules; box-state.js: cardboard container transactions |
+| World | room-state.js: transient room/input state; scene-furniture.js: one live collection per room; furniture.js: furniture instantiation and compatibility persistence; furniture-geometry.js: cached collision masks; surface-world.js / box-world.js: attachments and ground projections; deployment-world.js: staged placement; shop-world.js: scene switching and shop economy; assets.js / render.js: assets and cached room background; movement.js: movement loop |
+| UI | pointer-sessions.js: pointer lifecycle and cancellation; controls.js: keyboard and joystick; dialogs.js: dialog navigation; box-inventory.js, surface-ui.js, deployment-ui.js, furniture-catalog.js: editor views |
+| Tests | ink-shop-smoke.cjs / container-rules.cjs: Node regression; shop-browser.cjs: Chromium acceptance |
 
-Loaded shared feature data (before core/state.js):
-- `src/features/furniture/catalog.js` — schema V2 catalog and preview; world collision integration pending.
+Future feature stubs grocery/catalog.js and social/service.js are not active. Preserve stable IDs, save keys, and all protected novel documents. New code should accept explicit state and return transaction results; never write progress from purely presentational functions. Legacy global wrappers remain during migration. Deployment and containers must validate before committing. No changes to existing prices or rewards are implied by refactoring.
 
-- `src/features/furniture/stack-rules.js` — shared backpack placement rules.
-
-Future feature entry points (not loaded yet):
-- `src/features/grocery/catalog.js`
-- `src/features/social/service.js`
-
-Assets: `assets/furniture/`, `assets/grocery/`, `assets/social/`. Existing comic and music paths unchanged. Save keys unchanged. Future features should use stable IDs and explicit interfaces rather than changing existing globals directly.
-
-## Beta 0.20.0 ownership
-
-- `core/state.js`: `s.inkItems` physical inventory; `s.inks` derived per-tool balances, `inkAvailable`, `inkTake`, `inkSpend`, `inkGrant`, `inkRefundSources`. Legacy `s.ink` is migrated once to `universal` without resetting other save fields.
-- `world/furniture.js`: fixed study entrance; does not allow pushing the doorway.
-- `world/shop-world.js`: swaps the active furniture array without destroying saved study furniture; sells five dedicated supplies and six toys from category shelves, keeps checkout cart in `s.storeCart`. Shop uses the existing Canvas grid, controls and dialog.
-- `gameplay/economy-books.js`: universal ink is not sold; emergency supply is available at the stationery checkout. Notebook selects one pen and consumes its ink plus universal fallback. Existing daily notebook reward limit remains unchanged.
-- `tests/ink-shop-smoke.cjs`: Node-only migration, refund, scene-change and asset wiring checks. Run `node tests/ink-shop-smoke.cjs` from the repository root, plus `node --check` for each source script.
-
-Dedicated stationery price of 6 points per 50 units is an **unapproved balance placeholder** for this playable build. Paper, special covers, tools and heavy-item carrying are display-only/not implemented. The current shop puts checked-out supplies immediately in inventory; physical carrying/packaging will require a later item system. Do not describe static/CI checks as player device or Pages deployment acceptance.
+Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. CI is not equivalent to device performance or mobile acceptance.

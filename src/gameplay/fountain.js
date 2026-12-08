@@ -1,0 +1,8 @@
+// Fountain pen: chain generation, collection and chain-line presentation.
+function makeChainBoard(chars){const board=Array(36).fill(null),order=shuffleCards(Array.from({length:36},(_,i)=>i));let group=0;for(const i of order){if(board[i])continue;const c=priorityGlyph(chars);board[i]=c;let last=i;const count=2+Math.floor(Math.random()*3);for(let j=1;j<count;j++){const options=order.filter(k=>!board[k]&&extraAdjacent(last,k));if(!options.length)break;last=options[0];board[last]=c}}return board}
+function hasChain(board){return board.some((c,i)=>c&&board.some((d,j)=>d===c&&extraAdjacent(i,j)))}
+
+function extraAdjacent(a,b){return Math.max(Math.abs(a%6-b%6),Math.abs(Math.floor(a/6)-Math.floor(b/6)))===1}
+function extraCommit(){const p=extraState();if(s.pen!=='fountain'||p.selected.length<2)return;const c=p.board[p.selected[0]];if(extraAward(c,p.selected.length-1)){for(const i of p.selected)p.board[i]=null;p.selected=[];if(!hasChain(p.board))extraNew(p);save();render()}}
+
+function drawChainLines(){const svg=$('chain-lines'),root=$('extra-board'),p=extraState();svg.replaceChildren();if(s.pen!=='fountain'||p.selected.length<2)return;const r=root.getBoundingClientRect();const pts=p.selected.map(i=>{const b=root.children[i].getBoundingClientRect();return (b.left-r.left+b.width/2)+','+(b.top-r.top+b.height/2)});const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',pts.join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#ad7635');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.append(line)}

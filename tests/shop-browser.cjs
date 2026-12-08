@@ -304,6 +304,13 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>furniture===sceneFurniture.get('stationery')),true);
    await page.evaluate(()=>{boxWorld.sync();setSpaceRoom('study')});
    assert.equal(await page.evaluate(()=>furniture===sceneFurniture.get('study')&&new Set(furniture.map(f=>f.itemId||f.instanceId)).size===furniture.length),true);
+   // Prepared rendering must not change saved game data; static layer is reused until scene changes.
+   await page.evaluate(()=>{s.pen='ballpoint';render();});
+   assert.equal(await page.evaluate(()=>{const before=JSON.stringify(s);renderEconomyView();return JSON.stringify(s)===before}),true);
+   await page.evaluate(()=>draw());assert.equal(await page.evaluate(()=>{const previous=roomLayer;draw();return !!previous&&roomLayer===previous}),true);
+   await page.evaluate(()=>{for(const pen of ['fountain','quill','brush','typewriter','ballpoint'])switchPen(pen);});
+   assert.equal(await page.evaluate(()=>s.pen), 'ballpoint');
+   assert.equal(await page.evaluate(()=>{const entries=Array.from({length:23},(_,i)=>({text:String(i)}));return notebookPageData(entries,-1).entries.length===3&&notebookPageData(entries,0).entries.length===10}),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}

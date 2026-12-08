@@ -24,21 +24,21 @@ function bindSurfaceDrag(root,dialog,f,onChange){
    const p=target.pos;
    for(const cell of root.querySelectorAll('[data-surface-cell]'))if(cell.dataset.surfaceCell===target.surfaceId&&Number(cell.dataset.x)>=target.x&&Number(cell.dataset.x)<target.x+p.w/GRID&&Number(cell.dataset.y)>=target.y&&Number(cell.dataset.y)<target.y+p.h/GRID)cell.classList.add('surface-drop-ok');
  }
- root.onpointerdown=e=>{
+ function down(e){
    if(drag||e.button!==0)return;
    const source=e.target.closest('[data-drag-id]');if(!source)return;
    const q=[...surfaceWorld.eligible(f),...surfaceWorld.items(f)].find(i=>i.id===source.dataset.dragId);if(!q)return;
    const local=q.location==='surface'&&surfaceWorld.localRect(f,q);
    drag={pointerId:e.pointerId,q,startX:e.clientX,startY:e.clientY,dx:local&&source.dataset.surfaceCell?Number(source.dataset.x)-local.x:0,dy:local&&source.dataset.surfaceCell?Number(source.dataset.y)-local.y:0,moved:false};
  };
- root.onpointermove=e=>{
+ function move(e){
    if(!drag||drag.pointerId!==e.pointerId)return;
    if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<6)return;
    e.preventDefault();
    if(!drag.moved){drag.moved=true;root.setPointerCapture(e.pointerId);const ghost=document.createElement('div');ghost.className='surface-drag-ghost';ghost.textContent=drag.q.name;dialog.append(ghost);drag.ghost=ghost}
    drag.ghost.style.left=(e.clientX+14)+'px';drag.ghost.style.top=(e.clientY+14)+'px';showPreview(e);
  };
- root.onpointerup=e=>{
+ function up(e){
    if(!drag||drag.pointerId!==e.pointerId)return;
    const moved=drag.moved,q=drag.q,target=moved?dropTarget(e):null;endDrag();
    if(!moved)return;
@@ -47,10 +47,9 @@ function bindSurfaceDrag(root,dialog,f,onChange){
    const ok=target.bag?surfaceWorld.pickup(q.id,f.instanceId):surfaceWorld.place(q.id,f.instanceId,target.surfaceId,target.x,target.y);
    if(ok)refreshInkUI();onChange(q.id,ok?(target.bag?'已取回背包。':'已移動。'):'無法移動，物品仍在原處。');
  };
- root.onpointercancel=endDrag;root.onlostpointercapture=endDrag;
+ const session=pointerSessions.bind(root,{down,move,up,cancel:endDrag,pointerId:()=>drag?.pointerId},{owner:dialog});
  if(root._surfaceClickGuard)root.removeEventListener('click',root._surfaceClickGuard,true);root._surfaceClickGuard=e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation()}};root.addEventListener('click',root._surfaceClickGuard,true);
- dialog.addEventListener('close',endDrag,{once:true});
- return endDrag;
+ return session.dispose;
 }
 
 // Procedural tabletop editor: half-cell anchors, overlapping micro items permitted.

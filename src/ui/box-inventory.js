@@ -33,12 +33,12 @@ function renderInventoryGrid(id,container){
    }
    t.grid.classList.add(t.ok?'surface-drop-ok':'surface-drop-bad');
  }
- dialog.addEventListener('pointerdown',e=>{
+ function down(e){
    if(e.button!==0||drag)return;const item=e.target.closest('[data-inventory-item]'),grid=item?.closest('[data-inventory-grid]');if(!grid)return;
    const from=grid.dataset.inventoryGrid,q=boxInventory.grid(s,from)?.items.find(i=>i.id===item.dataset.inventoryItem);if(!q)return;
    const rect=item.getBoundingClientRect();drag={pointerId:e.pointerId,from,q,dx:Math.min(q.bag[0]-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*q.bag[0]))),dy:Math.min(q.bag[1]-1,Math.max(0,Math.floor((e.clientY-rect.top)/rect.height*q.bag[1]))),sx:e.clientX,sy:e.clientY,moved:false};
- });
- dialog.addEventListener('pointermove',e=>{
+ }
+ function move(e){
    if(!drag||drag.pointerId!==e.pointerId)return;
    if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
    e.preventDefault();if(!drag.moved){drag.moved=true;dialog.setPointerCapture(e.pointerId);drag.ghost=document.createElement('div');drag.ghost.className='surface-drag-ghost';drag.ghost.textContent=drag.q.name||inkLabels[drag.q.type]||'物品';dialog.append(drag.ghost)}
@@ -46,13 +46,13 @@ function renderInventoryGrid(id,container){
    // Scroll the bag itself when dragging toward the edge, especially on mobile.
    const rect=dialog.getBoundingClientRect();if(e.clientY>rect.bottom-35)dialog.scrollTop+=12;else if(e.clientY<rect.top+35)dialog.scrollTop-=12;
    preview(e);
- });
- dialog.addEventListener('pointerup',e=>{
+ }
+ function up(e){
    if(!drag||drag.pointerId!==e.pointerId)return;const d=drag,t=d.moved?target(e):null;finish();if(!d.moved)return;e.preventDefault();
    const ok=t?.ok&&boxInventory.transact(s,d.from,t.id,d.q.id,t.x,t.y,true);
    if(ok){save();refreshInkUI()}$('box-status').textContent=ok?'已移動物品。':'無法放置，物品仍在原處。';
- });
- for(const event of ['pointercancel','lostpointercapture','close'])dialog.addEventListener(event,finish);
+ }
+ pointerSessions.bind(dialog,{down,move,up,cancel:finish,pointerId:()=>drag?.pointerId},{owner:dialog});
 })();
 function appendPortableGrid(root,q){
      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:6px 0';

@@ -113,7 +113,7 @@ require('./container-rules.cjs');
 const html=read('index.html');
 assert.match(html,/id="notebook-pen"/);
 assert.match(html,/id="ink-inventory"/);
-assert.match(html,/Beta \d+\.\d+\.\d+/);
+assert.match(html,/Beta \d+\.\d+\.\d+/);assert.match(read('src/ui/development-log.js'),/Beta 0\.1\.0/);
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
 assert.ok(scripts.includes('src/world/shop-world.js'));
 for(const p of scripts)assert.ok(fs.existsSync(path.join(root,p)),p);
@@ -215,3 +215,9 @@ scene.capture(layoutState);assert.deepEqual(layoutState.furniturePositions,{'書
 assert.deepEqual(layoutState.deliveredFurniture,[{id:'lamp-1',col:4,row:5,rotation:1}]);
 assert.throws(()=>scene.select('missing'),RangeError);
 console.log('OK room furniture single collection and capture');
+
+// Collision cache must invalidate on movement, rotation or scale changes.
+const cacheFixture={...fixture};const firstCells=geom.cells(cacheFixture,'actor',11);assert.equal(geom.cells(cacheFixture,'actor',11),firstCells);cacheFixture.x=44;assert.notEqual(geom.cells(cacheFixture,'actor',11),firstCells);assert.equal(geom.cells(cacheFixture,'actor',11)[0].x,44);cacheFixture.space=oriented;assert.notEqual(geom.cells(cacheFixture,'actor',11),firstCells);
+for(const pen of ['fountain','quill','brush'])assert.ok(scripts.includes('src/gameplay/'+pen+'.js'));
+assert.ok(scripts.indexOf('src/ui/pointer-sessions.js')<scripts.indexOf('src/gameplay/other-pens.js'));
+console.log('OK modular pen wiring and collision cache');

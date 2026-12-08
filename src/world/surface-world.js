@@ -1,5 +1,6 @@
 // Surface attachments are saved in parent-local coordinates, never projected into actor collision.
 const surfaceWorld=(()=>{
+ const projectionCache=new WeakMap();
  function shape(q){
    if(q.kind==='box')return {kind:'box',folded:q.folded,width:q.floor[0],depth:q.floor[1],height:q.folded?.12:.8,micro:q.folded};
    const e=furnitureCatalog.entries.find(i=>i.id===q.catalogId);
@@ -31,7 +32,10 @@ const surfaceWorld=(()=>{
  }
  function projections(f,surfaceId){
    if(s.room!=='study'||!f.instanceId)return [];
-   return items(f,surfaceId).flatMap(q=>{const a=orientedShape(f,q),local=localRect(f,q),p=local&&position(f,q.surfaceId,q,local.x,local.y);return a&&p?[{...a,...p,cols:a.width,rows:a.depth,y:p.y-p.elevation*GRID,localDepth:local.y+a.depth,rotation:f.rotation||0,name:q.name,itemId:q.id,surfaceId:q.surfaceId}]:[]}).sort((a,b)=>a.elevation-b.elevation||a.localDepth-b.localDepth);
+   const attached=items(f,surfaceId),signature=JSON.stringify([f.x,f.y,f.rotation,f.cols,f.rows,surfaceId,attached.map(q=>[q.id,q.catalogId,q.kind,q.folded,q.floor,q.localX,q.localY,q.surfaceId,q.name])]);
+   const prior=projectionCache.get(f);if(prior?.signature===signature&&prior.space===f.space)return prior.value;
+   const value=attached.flatMap(q=>{const a=orientedShape(f,q),local=localRect(f,q),p=local&&position(f,q.surfaceId,q,local.x,local.y);return a&&p?[{...a,...p,cols:a.width,rows:a.depth,y:p.y-p.elevation*GRID,localDepth:local.y+a.depth,rotation:f.rotation||0,name:q.name,itemId:q.id,surfaceId:q.surfaceId}]:[]}).sort((a,b)=>a.elevation-b.elevation||a.localDepth-b.localDepth);
+   projectionCache.set(f,{signature,space:f.space,value});return value;
  }
  return {shape,eligible,items,position,place,pickup,projections,localRect};
 })();

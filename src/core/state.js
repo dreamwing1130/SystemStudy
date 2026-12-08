@@ -24,6 +24,7 @@ let s=loadSave();
 if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen='ballpoint';
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
 function save(){
+ if(typeof cancelDraftSave==='function')cancelDraftSave();
  if(saveHealth.blocked)return false;
  try{
    s.saveVersion=saveSchema.version;const raw=JSON.stringify(s);
@@ -50,11 +51,12 @@ function validateImportedSave(raw){
  return validated;
 }
 function recoveryMessage(message){const note=$('save-management-status');if(note)note.textContent=message;if(saveHealth.blocked||saveHealth.state==='failed')saveStatus(saveHealth.state,message)}
-function replaceLocalSave(raw){
+function replaceLocalSave(raw,promptMessage){
  let data;try{data=validateImportedSave(raw)}catch(e){recoveryMessage('無法匯入：'+e.message+'。目前存檔未變更。');return false}
- if(!window.confirm('確定載入存檔？原本本機資料及目前進度會先備份，成功後重新載入遊戲。\n匯入積分：'+data.points+'；書籍：'+data.unlocked.length+' 本。'))return false;
+ if(!window.confirm(promptMessage||'確定載入存檔？原本本機資料及目前進度會先備份，成功後重新載入遊戲。\n匯入積分：'+data.points+'；書籍：'+data.unlocked.length+' 本。'))return false;
  const result=saveRecovery.importText(localStorage,SAVE_KEY,raw,s,validateImportedSave);
  if(!result.ok){recoveryMessage('復原失敗（'+(result.reason==='archive'?'無法建立復原前備份':result.reason==='write'?'無法寫入存檔':'存檔驗證失敗')+'），未重新載入遊戲。');return false}
+ if(typeof cancelDraftSave==='function')cancelDraftSave();saveHealth.blocked=true;
  location.reload();return true;
 }
 function restorePreviousSave(){

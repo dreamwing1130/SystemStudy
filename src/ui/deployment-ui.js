@@ -34,27 +34,26 @@ function openDeployment(ids){
  function hit(p){return [...deploymentWorld.items()].reverse().find(q=>p.x>=q.col&&p.x<q.col+q.cols&&p.y>=q.row&&p.y<q.row+q.rows)}
  function location(e){const p=point(e),col=Math.floor(p.x-drag.dx+1e-7),row=Math.floor(p.y-drag.dy+1e-7);return {id:drag.id,col,row,ok:deploymentWorld.canMove(drag.id,col,row)}}
  function release(){if(!drag)return;const id=drag.pointerId;drag=null;delete preview.dataset.dropState;if(preview.hasPointerCapture(id))preview.releasePointerCapture(id)}
- preview.onpointerdown=e=>{
+ function down(e){
    if(drag||e.button!==0||!deploymentWorld.active)return;
    const p=point(e),q=hit(p),id=q&&deploymentWorld.movable(q)?deploymentWorld.key(q):null;
    if(id){select.value=id;refresh()}
    drag={pointerId:e.pointerId,id,blocked:!!q&&!id,dx:q?p.x-q.col:0,dy:q?p.y-q.row:0,startX:e.clientX,startY:e.clientY,moved:false};
    preview.setPointerCapture(e.pointerId);
  };
- preview.onpointermove=e=>{
+ function move(e){
    if(!drag||drag.pointerId!==e.pointerId)return;
    if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5)return;
    drag.moved=true;if(!drag.id)return;e.preventDefault();const target=location(e);preview.dataset.dropState=target.ok?'valid':'invalid';drawPreview(target);
  };
- preview.onpointerup=e=>{
+ function up(e){
    if(!drag||drag.pointerId!==e.pointerId)return;
    const d=drag,p=point(e),t=d.moved&&d.id?location(e):null;release();
    if(t){const ok=t.ok&&deploymentWorld.move(t.id,t.col,t.row);refresh(ok?'已暫存拖移位置。':'位置不合法，家具保持原處。');return}
    if(!d.moved&&!d.id&&!d.blocked&&p.x>=0&&p.y>=0&&p.x<cols&&p.y<rows){const ok=deploymentWorld.move(select.value,Math.floor(p.x),Math.floor(p.y));refresh(ok?'已暫存位置。':'位置不合法，家具保持原處。');return}
    refresh(d.blocked?'此家具不屬於本次可部署範圍。':'');
  };
- preview.onpointercancel=preview.onlostpointercapture=()=>{if(drag){release();if(deploymentWorld.active)refresh()}};
- dialog.addEventListener('close',release,{once:true});
+ pointerSessions.bind(preview,{down,move,up,cancel:()=>{if(drag){release();if(deploymentWorld.active)refresh()}},pointerId:()=>drag?.pointerId},{owner:dialog});
  refresh();return true;
 }
 $('deployment-dialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog()});

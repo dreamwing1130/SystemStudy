@@ -1,6 +1,11 @@
 // World-space rectangles derived independently from actor collision and placement masks.
 const furnitureGeometry=(()=>{
+ const cellCache=new WeakMap();
  function cells(f,kind,grid){
+   let entry=cellCache.get(f);if(!entry||entry.space!==f.space||entry.x!==f.x||entry.y!==f.y||entry.w!==f.w||entry.h!==f.h||entry.cols!==f.cols||entry.rows!==f.rows||entry.grid!==grid){entry={space:f.space,x:f.x,y:f.y,w:f.w,h:f.h,cols:f.cols,rows:f.rows,grid,values:new Map()};cellCache.set(f,entry)}
+   if(!entry.values.has(kind))entry.values.set(kind,buildCells(f,kind,grid));return entry.values.get(kind);
+ }
+ function buildCells(f,kind,grid){
    const spec=f.space,mask=kind==='actor'?spec?.collision:spec?.cover;
    if(!spec||!Array.isArray(mask)||!mask.length||spec.width!==f.cols||spec.depth!==f.rows)return [{x:f.x,y:f.y,w:f.w,h:f.h}];
    const step=spec.step*grid,out=[];
