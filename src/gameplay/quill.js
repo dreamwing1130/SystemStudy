@@ -1,7 +1,26 @@
 // Quill: bottle generation and transfer commands.
 function sortBoard(chars){const kinds=priorityUnique(chars,5),n=kinds.length;if(!n)return [];const board=kinds.map(c=>Array(4).fill(c));board.push([],[]);for(let k=0;k<180;k++){const moves=[];for(let a=0;a<board.length;a++){const x=board[a],c=x.at(-1);if(!x.length||(x.length>1&&x.at(-2)!==c))continue;for(let b=0;b<board.length;b++)if(a!==b&&board[b].length<4&&board[b].at(-1)!==c)moves.push([a,b])}if(!moves.length)break;const [a,b]=moves[Math.floor(Math.random()*moves.length)];board[b].push(board[a].pop())}return board}
 
-function sortPick(i){const p=extraState(),a=p.selected[0],dest=p.board[i];if(a===undefined){if(dest.length){p.selected=[i];penSfx('tubeSelect')}else penSfx('tubeEmpty')}else{p.selected=[];if(a===i)penSfx('tubeCancel');else{const src=p.board[a],c=src.at(-1);if(src.length&&dest.length<4&&(!dest.length||dest.at(-1)===c)){const wasEmpty=!dest.length;let n=0;while(src.length&&src.at(-1)===c&&dest.length<4){dest.push(src.pop());n++}if(n)penSfx(wasEmpty?'pourEmpty':'pour',n);if(dest.length===4&&dest.every(x=>x===c)&&inkAvailable('quill')>=1){if(mutateGame('quill.collect',['penStates','ink','inventory','glyphs'],state=>collectQuill(state,p,i))){unlock();$('extra-status').textContent='獲得 1 個「'+c+'」';penSfx('tubeComplete',n)}}}else penSfx('tubeInvalid')}}save();render()}
+function transferQuill(state,p,i){
+ if(state.pen!=='quill'||state.penStates?.quill!==p||!Number.isInteger(i)||!p.board[i])return null;
+ const a=p.selected[0],dest=p.board[i];
+ if(a===undefined){if(!dest.length)return {sound:'tubeEmpty'};p.selected=[i];return {sound:'tubeSelect'}}
+ p.selected=[];
+ if(a===i)return {sound:'tubeCancel'};
+ const src=p.board[a],c=src?.at(-1);
+ if(!src?.length||dest.length>=4||(dest.length&&dest.at(-1)!==c))return {sound:'tubeInvalid'};
+ const wasEmpty=!dest.length;let n=0;
+ while(src.length&&src.at(-1)===c&&dest.length<4){dest.push(src.pop());n++}
+ const collected=collectQuill(state,p,i);
+ return {sound:wasEmpty?'pourEmpty':'pour',n,collected};
+}
+function sortPick(i){
+ const p=extraState(),result=mutateGame('quill.transfer',['penStates','ink','inventory','glyphs'],state=>transferQuill(state,p,i));
+ if(!result)return;
+ penSfx(result.sound,result.n);
+ if(result.collected){unlock();$('extra-status').textContent='獲得 1 個「'+result.collected+'」';penSfx('tubeComplete',result.n)}
+ save();render();
+}
 
 function collectQuill(state,p,i){
  if(state.pen!=='quill'||state.penStates?.quill!==p)return null;
