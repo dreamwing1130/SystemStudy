@@ -2,16 +2,26 @@
 const roomAssets=(()=>{
  const pixelsPerTile=artManifest.pixelsPerTile;
  const specs=Object.freeze(artManifest.floors);
- const cache=new Map(),images=new Map();
+ const cache=new Map(),images=new Map();let revision=0,clock=0,used=new Set();const budget=48*1024*1024;
+ function changed(){revision++;if(typeof wakeWorld==='function')wakeWorld()}
+ function beginFrame(){used=new Set()}
+ function endFrame(shopScene){
+   // Floor handles may hold references; release them when leaving the study.
+   if(shopScene)cache.clear();
+   let bytes=stats().bytes;
+   if(bytes<=budget&&images.size<=128)return;
+   const pinned=new Set(used);for(const [id] of cache){const spec=specs[id];for(const p of [spec.path,...spec.variants])pinned.add(p)}
+   for(const [path,r] of [...images].sort((a,b)=>a[1].last-b[1].last)){if(bytes<=budget&&images.size<=128)break;if(pinned.has(path)||r.status==='loading')continue;bytes-=r.status==='ready'?r.image.naturalWidth*r.image.naturalHeight*4:0;images.delete(path);r.image=null}
+ }
  const url=path=>path+(artManifest.files[path]?'?v='+artManifest.files[path].revision:'');
  function imageRecord(path,valid){
-   if(images.has(path))return images.get(path);
-   const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;const record={status:'loading',image:null};images.set(path,record);
+   used.add(path);if(images.has(path)){const r=images.get(path);r.last=++clock;return r}
+   const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;const record={status:'loading',image:null,last:++clock};images.set(path,record);
    try{const image=new Image();record.image=image;
-     image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed';if(typeof performanceMonitor!=='undefined')performanceMonitor.end('asset load',started)};
-     image.onerror=()=>{record.status='failed'};
+     image.onload=()=>{if(record.status==='loading')record.status=valid(image)?'ready':'failed';if(typeof performanceMonitor!=='undefined')performanceMonitor.end('asset load',started);changed()};
+     image.onerror=()=>{record.status='failed';changed()};
      image.src=url(path);
-     if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading')record.status='failed'},10000);
+     if(typeof setTimeout==='function')setTimeout(()=>{if(record.status==='loading'){record.status='failed';changed()}},10000);
    }catch{record.status='failed'}
    return record;
  }
@@ -41,6 +51,6 @@ const roomAssets=(()=>{
    }catch{return false}finally{ctx.restore()}
  }
  function stats(){return {count:images.size,bytes:[...images.values()].reduce((n,r)=>n+(r.status==='ready'?r.image.naturalWidth*r.image.naturalHeight*4:0),0)}}
- return {specs,load,tile,pixelsPerTile,url,stats,imageRecord};
+ return {specs,load,tile,pixelsPerTile,url,stats,imageRecord,beginFrame,endFrame,get revision(){return revision}};
 })();
 roomAssets.load('floor-wood-001');

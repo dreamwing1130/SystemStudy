@@ -40,12 +40,39 @@ const furnitureGeometry=(()=>{
    if(!contains({x:q.x,y:q.y,w:q.width,h:q.depth},{x:local.x,y:local.y,w:local.width,h:local.depth})||Number.isFinite(q.clearance)&&local.height>q.clearance+1e-7)return null;
    return {x:parent.x+local.x*grid,y:parent.y+local.y*grid,w:local.width*grid,h:local.depth*grid,elevation:q.z};
  }
- function renderQueue(objects,grid){
-   const sorted=objects.map((q,i)=>({q,i})).sort((a,b)=>(a.q.depthKey??a.q.y+a.q.h)-(b.q.depthKey??b.q.y+b.q.h)||a.i-b.i).map(a=>a.q);
-   // Under-table objects must be behind the table's legs and front edge, regardless of their own foot depth.
-   for(const q of objects){if(q.player)continue;const parent=objects.find(p=>!p.player&&under(p,q,grid));if(!parent)continue;const i=sorted.indexOf(q),j=sorted.indexOf(parent);if(i>j){sorted.splice(i,1);sorted.splice(j,0,q)}}
-   return sorted;
+ // Cache furniture geometry by object identity and position. An O(n) validation
+ // also catches legacy callers that mutate live objects without publishing an event.
+ const layouts=new WeakMap(),depth=q=>q.depthKey??q.y+q.h;
+ function layout(objects,grid){
+   let old=layouts.get(objects);
+   const same=old&&old.grid===grid&&old.records.length===objects.length&&objects.every((q,i)=>{const p=old.records[i];return p.q===q&&p.x===q.x&&p.y===q.y&&p.w===q.w&&p.h===q.h&&p.height===q.height&&p.elevation===q.elevation&&p.depth===depth(q)&&p.space===q.space});
+   if(same)return old;
+   const records=objects.map(q=>({q,x:q.x,y:q.y,w:q.w,h:q.h,height:q.height,elevation:q.elevation,depth:depth(q),space:q.space}));
+   const buckets=new Map(),step=grid*2;
+   function visit(rect,fn){for(let y=Math.floor(rect.y/step);y<=Math.floor((rect.y+rect.h)/step);y++)for(let x=Math.floor(rect.x/step);x<=Math.floor((rect.x+rect.w)/step);x++)fn(x+','+y)}
+   for(const q of objects)visit(q,k=>{if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)});
+   const order=new Map(objects.map((q,i)=>[q,i]));
+   function query(rect){const set=new Set();visit(rect,k=>{for(const q of buckets.get(k)||[])if(overlap(q,rect))set.add(q)});return [...set].sort((a,b)=>order.get(a)-order.get(b))}
+   const sorted=objects.slice().sort((a,b)=>depth(a)-depth(b)||order.get(a)-order.get(b));
+   const relations=[];
+   for(const q of objects){const parent=query(q).find(p=>p.space?.clearances?.length&&under(p,q,grid));if(parent)relations.push([q,parent])}
+   function reorder(list){for(const [q,parent] of relations){const i=list.indexOf(q),j=list.indexOf(parent);if(i>j){list.splice(i,1);list.splice(j,0,q)}}return list}
+   const ordered=reorder(sorted.slice());
+   old={grid,records,query,sorted,ordered,relations,reorder};layouts.set(objects,old);return old;
  }
+ function renderQueue(objects,grid,player=null){
+   // Legacy callers may include the actor in the array; keep the same stable ordering.
+   if(!player&&objects.some(q=>q.player)){
+     // Preserve legacy arbitrary actor position, including equal-depth tie ordering.
+     const sorted=objects.map((q,i)=>({q,i})).sort((a,b)=>depth(a.q)-depth(b.q)||a.i-b.i).map(a=>a.q);
+     for(const q of objects){if(q.player)continue;const p=objects.find(f=>!f.player&&under(f,q,grid));if(!p)continue;const i=sorted.indexOf(q),j=sorted.indexOf(p);if(i>j){sorted.splice(i,1);sorted.splice(j,0,q)}}return sorted;
+   }
+   const data=layout(objects,grid);if(!player)return data.ordered.slice();
+   const queue=data.sorted.slice();let lo=0,hi=queue.length;
+   while(lo<hi){const mid=(lo+hi)>>1;if(depth(queue[mid])<=depth(player))lo=mid+1;else hi=mid}
+   queue.splice(lo,0,player);return data.reorder(queue);
+ }
+ function spatialQuery(objects,rect,grid){return layout(objects,grid).query(rect)}
  // Rotation is clockwise in floor coordinates (x right, y down).
  function turns(n){if(!Number.isInteger(n))throw new RangeError('invalid rotation');return ((n%4)+4)%4}
  function rotateMatrix(matrix,n=1){
@@ -71,5 +98,5 @@ const furnitureGeometry=(()=>{
      containers:(spec.containers||[]).map(q=>q.anchor?{...q,anchor:rotateRect(q.anchor,w,d,k)}:{...q}),
      direction:['front','right','back','left'][k]};
  }
- return {cells,overlap,blocks,actorBlocks,rotateMatrix,rotateRect,orient,under,floorBlocks,surfacePosition,renderQueue};
+ return {cells,overlap,blocks,actorBlocks,rotateMatrix,rotateRect,orient,under,floorBlocks,surfacePosition,renderQueue,spatialQuery,layout};
 })();

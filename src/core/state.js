@@ -23,7 +23,7 @@ function loadSave(){
 let s=loadSave();
 if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen='ballpoint';
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
-function save(){const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;try{return persistSave()}finally{if(typeof performanceMonitor!=='undefined'){performanceMonitor.end('save',started);performanceMonitor.count('save attempts')}}}
+function save(){if(typeof wakeWorld==='function')wakeWorld();const started=typeof performanceMonitor!=='undefined'?performanceMonitor.begin():null;try{return persistSave()}finally{if(typeof performanceMonitor!=='undefined'){performanceMonitor.end('save',started);performanceMonitor.count('save attempts')}}}
 function persistSave(){
  if(typeof cancelDraftSave==='function')cancelDraftSave();
  if(saveHealth.blocked)return false;

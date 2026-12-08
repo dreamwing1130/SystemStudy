@@ -161,7 +161,7 @@ console.log('OK recovery archive and atomic replacement');
 
 // Startup order and idempotency; legacy runtime removed but legacy save data retained.
 const initCalls=[];
-const startup=vm.createContext({performanceMonitor:{set:()=>{}},settings:{performance:false},initializeRoom:()=>initCalls.push('room'),initializeViewport:()=>initCalls.push('viewport'),initializeIntro:()=>initCalls.push('intro'),render:()=>initCalls.push('render'),startDailyRefresh:()=>initCalls.push('daily'),requestAnimationFrame:()=>initCalls.push('frame'),tick:()=>{}});
+const startup=vm.createContext({performanceMonitor:{set:()=>{}},settings:{performance:false},initializeRoom:()=>initCalls.push('room'),initializeViewport:()=>initCalls.push('viewport'),initializeIntro:()=>initCalls.push('intro'),render:()=>initCalls.push('render'),startDailyRefresh:()=>initCalls.push('daily'),startWorldLoop:()=>initCalls.push('frame')});
 vm.runInContext(read('src/core/bootstrap.js')+'\nglobalThis.api=gameBootstrap;',startup);
 assert.equal(startup.api.start(),false);
 assert.deepEqual(initCalls,['room','viewport','intro','render','daily','frame']);
@@ -231,3 +231,15 @@ assert.equal(spriteContext.api.draw(demo,spriteCtx,()=>spriteCalls.push(['attach
 assert.deepEqual(spriteCalls,[[22,44],['body',-1.375,-11,11,11],['attachments'],[22,44],['front',-1.375,-11,11,11]]);
 assert.equal(spriteContext.api.draw({...demo,rotation:1},spriteCtx),false);
 console.log('OK direction, sprite anchoring and foreground composition');
+
+const spatial=[{...fixture,instanceId:'a',height:1},{...fixture,x:55,instanceId:'b',height:1}];
+const firstLayout=geom.layout(spatial,11);
+assert.equal(geom.layout(spatial,11),firstLayout);
+assert.equal(geom.spatialQuery(spatial,{x:2,y:2,w:5,h:5},11)[0],spatial[0]);
+assert.equal(geom.spatialQuery(spatial,{x:30,y:2,w:5,h:5},11).length,0);
+spatial[1].x=30;assert.notEqual(geom.layout(spatial,11),firstLayout);
+assert.equal(geom.spatialQuery(spatial,{x:30,y:2,w:5,h:5},11)[0],spatial[1]);
+const renderItems=[table,low],actor={player:true,x:0,y:0,w:11,h:11,depthKey:table.y+table.h};
+function legacyQueue(objects){const sorted=objects.map((q,i)=>({q,i})).sort((a,b)=>(a.q.depthKey??a.q.y+a.q.h)-(b.q.depthKey??b.q.y+b.q.h)||a.i-b.i).map(a=>a.q);for(const q of objects){if(q.player)continue;const parent=objects.find(p=>!p.player&&geom.under(p,q,11));if(!parent)continue;const i=sorted.indexOf(q),j=sorted.indexOf(parent);if(i>j){sorted.splice(i,1);sorted.splice(j,0,q)}}return sorted}
+for(let y=-20;y<=60;y++){actor.depthKey=y;assert.deepEqual(Array.from(geom.renderQueue(renderItems,11,actor)),legacyQueue([...renderItems,actor]))}
+console.log('OK spatial index invalidation and original occlusion ordering');

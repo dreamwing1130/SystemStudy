@@ -10,7 +10,7 @@ const gameBootstrap=(()=>{
    render();
    performanceMonitor.set(settings.performance);
    dailyTimer=startDailyRefresh();
-   requestAnimationFrame(tick);
+   startWorldLoop();
    return true;
  }
  return {start,get started(){return started}};

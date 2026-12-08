@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.12
+# Source layout · Beta 0.25.13
 
 No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 
@@ -16,3 +16,5 @@ Future feature stubs grocery/catalog.js and social/service.js are not active. Pr
 Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. CI is not equivalent to device performance or mobile acceptance.
 
 Art: src/data/art-manifest.js defines art-only paths, revisions, directions and pixel anchors; world/furniture-sprites.js composes sprite layers and falls back to procedural drawing. tools/validate-art.cjs validates manifest records; tools/convert-art.py produces non-destructive derivatives. Performance: core/performance-monitor.js is opt-in; tests/geometry-performance.cjs produces synthetic Node timings, not device FPS.
+
+World performance: geometry caches layout records, spatial buckets, depth order and under-furniture relationships; movement queries swept regions then applies exact collision. The world loop runs RAF while moving/animated, otherwise a 100 ms legacy-state watchdog; hidden tabs suspend it. Asset cache has a 48 MiB estimated decoded budget, excluding currently pinned assets, and background canvases are explicitly released on replacement.
