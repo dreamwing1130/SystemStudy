@@ -33,11 +33,17 @@ const bookRules=(()=>{
  function pageData(book,progress,page=-1){
    const starts=pageStarts(book);
    const written=starts.filter(start=>start===0||start<progress);
-   const index=page<0?written.length-1:Math.max(0,Math.min(page,written.length-1));
-   const start=written[index],end=Math.min(progress,starts[index+1]??book.lines.length);
-   return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n'),chapter:chapterData(book,start)};
+   // A just-unlocked chapter may be opened before its first line is written.
+   const available=starts.filter(start=>start===0||start<progress||(start===progress&&book.chapterRanges?.some(ch=>ch.start===start)));
+   const index=page<0?written.length-1:Math.max(0,Math.min(page,available.length-1));
+   const start=available[index],end=Math.min(progress,starts[index+1]??book.lines.length);
+   return {index,pages:available.length,text:book.lines.slice(start,end).join(book.joiner??'\n'),chapter:chapterData(book,start)};
+ }
+ function chapterContents(book,progress){
+   const starts=pageStarts(book);
+   return (book.chapterRanges||[]).filter(ch=>ch.start<=progress).map(ch=>({title:ch.title,page:starts.indexOf(ch.start),complete:progress>=ch.end}));
  }
  function chapterData(book,position){return book.chapterRanges?.find(ch=>ch.start<=position&&position<ch.end)||null}
- return {has,writeLine,exchange,unlock,select,pageData,chapterData,PAGE_REWARD,CHAPTER_REWARD,BOOK_REWARD};
+ return {has,writeLine,exchange,unlock,select,pageData,chapterData,chapterContents,PAGE_REWARD,CHAPTER_REWARD,BOOK_REWARD};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;
