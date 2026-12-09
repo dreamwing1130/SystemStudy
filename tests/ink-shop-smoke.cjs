@@ -232,6 +232,14 @@ assert.ok(diary.lines.every(line=>Array.from(line).filter(c=>!/\s/.test(c)).leng
 assert.ok(diary.pageStarts.every((start,i)=>i===0||start>diary.pageStarts[i-1]));
 const chapter2=diary.lines.findIndex(line=>line.startsWith('第002章'));
 assert.ok(chapter2>0&&diary.pageStarts.includes(chapter2));
+assert.equal(diary.chapterRanges.length,2);
+assert.equal(diary.chapterRanges[0].start,0);
+assert.equal(diary.chapterRanges[0].end,chapter2);
+assert.equal(diary.chapterRanges[1].start,chapter2);
+assert.equal(diary.chapterRanges[1].end,diary.lines.length);
+assert.equal(bookRules.chapterData(diary,chapter2).title,diary.chapterRanges[1].title);
+assert.equal(bookRules.pageData(diary,chapter2).chapter.title,diary.chapterRanges[0].title);
+assert.equal(bookRules.pageData(diary,chapter2+1).chapter.title,diary.chapterRanges[1].title);
 const extended=buildDiary([...diaryChapters,'第003章　測試\n']);
 assert.equal(extended.lines.slice(0,diary.lines.length).join(''),diary.lines.join(''));
 assert.equal(JSON.stringify(extended.pageStarts.slice(0,diary.pageStarts.length)),JSON.stringify(diary.pageStarts));
@@ -296,8 +304,23 @@ const fallbackReader={selected:0,pos:[7],points:0,inv:{甲:2}};
 assert.equal(bookRules.writeLine(fallbackReader,[fallback],counter).pageBonus,50);
 assert.equal(bookRules.writeLine(fallbackReader,[fallback],counter).pageBonus,50);
 assert.equal(fallbackReader.points,1102);
+// Chapter boundaries pay once, without changing the page or book reward.
+const chapterBook={name:'章節測試',lines:['甲','乙','丙','丁'],pageStarts:[0,2],chapterRanges:[{title:'一',start:0,end:2},{title:'二',start:2,end:4}]};
+const chapterReader={selected:0,pos:[0],points:0,inv:{甲:1,乙:1,丙:1,丁:1}};
+for(const [i,bonus] of [0,500,0,500].entries()){
+ const prior=chapterReader.points;
+ const result=bookRules.writeLine(chapterReader,[chapterBook],counter);
+ assert.equal(result.chapterBonus,bonus);
+ assert.equal(chapterReader.points-prior,1+bonus+(i%2===1?50:0)+(i===3?1000:0));
+}
+assert.equal(chapterReader.points,2104);
+assert.equal(bookRules.writeLine(chapterReader,[chapterBook],counter),null);
+assert.equal(chapterReader.points,2104);
+const resumedChapter={selected:0,pos:[2],points:600,inv:{丙:1}};
+assert.equal(bookRules.writeLine(resumedChapter,[chapterBook],counter).chapterBonus,0);
+assert.equal(resumedChapter.points,601);
 const beforeRead=JSON.stringify(reader);assert.equal(bookRules.writeLine(reader,bookList,counter),null);assert.equal(JSON.stringify(reader),beforeRead);
-reader.inv.天=2;assert.deepEqual(bookRules.writeLine(reader,bookList,counter),{earned:3,completed:true,pageCompleted:true,pageBonus:50});
+reader.inv.天=2;assert.deepEqual(bookRules.writeLine(reader,bookList,counter),{earned:3,completed:true,pageCompleted:true,pageBonus:50,chapterBonus:0});
 assert.equal(reader.points,1073);assert.equal(reader.inv.天,0);assert.equal(reader.inv.地,4);assert.equal(bookRules.writeLine(reader,bookList,counter),null);
 assert.deepEqual(bookRules.unlock(reader,bookList,counter),[1]);assert.equal(reader.points,1078);assert.deepEqual(bookRules.unlock(reader,bookList,counter),[]);
 assert.equal(bookRules.exchange(reader,'地'),false);reader.inv.地=5;assert.equal(bookRules.exchange(reader,'地'),true);assert.equal(reader.points,1079);assert.equal(reader.inv.地,0);

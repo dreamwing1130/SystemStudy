@@ -1,9 +1,9 @@
 // Single native ES module entry; legacy scripts are registered before this executes.
-import {createGameStore} from './core/game-store.mjs?v=0.25.22';
-import {sceneDefinitions} from './data/scene-definitions.mjs?v=0.25.22';
-import {createSceneManager} from './world/scene/scene-manager.mjs?v=0.25.22';
-import {cameraFrame} from './engine/camera.mjs?v=0.25.22';
-import {createRenderer} from './engine/renderer.mjs?v=0.25.22';
+import {createGameStore} from './core/game-store.mjs?v=0.25.23';
+import {sceneDefinitions} from './data/scene-definitions.mjs?v=0.25.23';
+import {createSceneManager} from './world/scene/scene-manager.mjs?v=0.25.23';
+import {cameraFrame} from './engine/camera.mjs?v=0.25.23';
+import {createRenderer} from './engine/renderer.mjs?v=0.25.23';
 
 const store=installGameStore(createGameStore);
 installWorldRenderer(createRenderer,cameraFrame);

@@ -11,7 +11,9 @@ function updateBookProgress(){
  const book=books[s.selected],pos=s.pos[s.selected],line=book.lines[pos],key=s.selected+':'+pos;
  if(economyViewCache.paper!==key){
    economyViewCache.paper=key;
-   setText('progress',`進度 ${pos} / ${book.lines.length} 行 · 每完成一頁額外 +${bookRules.PAGE_REWARD} 積分 · 完本 +${bookRules.BOOK_REWARD} 積分`);
+   const chapter=bookRules.chapterData(book,pos);
+   const chapterProgress=chapter?`${chapter.title}（${pos-chapter.start} / ${chapter.end-chapter.start} 行） · `:'';
+   setText('progress',`${chapterProgress}全書 ${pos} / ${book.lines.length} 行 · 完頁 +${bookRules.PAGE_REWARD}${book.chapterRanges?.length?' · 完章 +'+bookRules.CHAPTER_REWARD:''} · 完本 +${bookRules.BOOK_REWARD} 積分`);
    $('needed').replaceChildren();
    for(const c of Array.from(line||'').filter(c=>!/\s/.test(c))){const el=document.createElement('span');el.textContent=c;$('needed').append(el)}
  }
@@ -23,6 +25,8 @@ function renderBookPage(){
  const book=books[s.selected],pos=s.pos[s.selected],page=bookRules.pageData(book,pos,bookPage);
  setText('paper','《'+book.name+'》\n\n'+(pos===0?'尚未書寫。':page.text));
  setText('book-page-label',(page.index+1)+' / '+page.pages);
+ setText('book-chapter-label',page.chapter?.title||'');
+ $('book-chapter-label').hidden=!page.chapter;
  $('book-prev').disabled=page.index===0;
  $('book-next').disabled=page.index===page.pages-1;
 }
@@ -31,8 +35,8 @@ $('book-next').onclick=()=>{bookPage=bookRules.pageData(books[s.selected],s.pos[
 $('write').onclick=()=>{
  const result=mutateGame('book.write',['books','glyphs','points'],state=>bookRules.writeLine(state,books,counts));if(!result)return;
  bookPage=-1;
- const {earned,completed,pageBonus}=result;
- const message=(completed?'完本！':pageBonus?'完成一頁！':'成功書寫一行，')+'獲得 '+earned+' 書寫積分'+(pageBonus?'、'+pageBonus+' 完頁積分':'')+(completed?'及 '+bookRules.BOOK_REWARD+' 完本積分':'')+'。';
+ const {earned,completed,pageBonus,chapterBonus}=result;
+ const message=(completed?'完本！':chapterBonus?'完成一章！':pageBonus?'完成一頁！':'成功書寫一行，')+'獲得 '+earned+' 書寫積分'+(pageBonus?'、'+pageBonus+' 完頁積分':'')+(chapterBonus?'、'+chapterBonus+' 完章積分':'')+(completed?'及 '+bookRules.BOOK_REWARD+' 完本積分':'')+'。';
  $('status').textContent=message;
  $('book-reward-status').textContent=message;
  render();

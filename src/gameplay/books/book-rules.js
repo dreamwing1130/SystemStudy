@@ -1,7 +1,7 @@
 // Explicit-state economy commands, independent of rendering and persistence.
 const bookRules=(()=>{
  function has(state,requirements){return Object.entries(requirements).every(([c,n])=>(state.inv[c]||0)>=n)}
- const PAGE_REWARD=50, BOOK_REWARD=1000;
+ const PAGE_REWARD=50, CHAPTER_REWARD=500, BOOK_REWARD=1000;
  function pageStarts(book){return book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8)}
  function writeLine(state,books,countGlyphs){
    const i=state.selected,book=books[i],line=book?.lines[state.pos[i]];
@@ -13,8 +13,9 @@ const bookRules=(()=>{
    state.pos[i]++;const completed=state.pos[i]===book.lines.length;
    const pageCompleted=completed||pageStarts(book).includes(state.pos[i]);
    const pageBonus=pageCompleted?PAGE_REWARD:0;
-   state.points+=earned+pageBonus+(completed?BOOK_REWARD:0);
-   return {earned,completed,pageCompleted,pageBonus};
+   const chapterBonus=book.chapterRanges?.some(ch=>ch.end===state.pos[i])?CHAPTER_REWARD:0;
+   state.points+=earned+pageBonus+chapterBonus+(completed?BOOK_REWARD:0);
+   return {earned,completed,pageCompleted,pageBonus,chapterBonus};
  }
  function exchange(state,c){if(c===null||(state.inv[c]||0)<5)return false;state.inv[c]-=5;state.points++;return true}
  function unlock(state,books,countGlyphs){
@@ -34,8 +35,9 @@ const bookRules=(()=>{
    const written=starts.filter(start=>start===0||start<progress);
    const index=page<0?written.length-1:Math.max(0,Math.min(page,written.length-1));
    const start=written[index],end=Math.min(progress,starts[index+1]??book.lines.length);
-   return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n')};
+   return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n'),chapter:chapterData(book,start)};
  }
- return {has,writeLine,exchange,unlock,select,pageData,PAGE_REWARD,BOOK_REWARD};
+ function chapterData(book,position){return book.chapterRanges?.find(ch=>ch.start<=position&&position<ch.end)||null}
+ return {has,writeLine,exchange,unlock,select,pageData,chapterData,PAGE_REWARD,CHAPTER_REWARD,BOOK_REWARD};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;
