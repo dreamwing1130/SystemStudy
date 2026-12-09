@@ -1,5 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
+"<article class=\"log-entry\"><h3>Beta 0.25.20｜系統日記正式正文</h3><small>2026/12/09 13:35:07（UTC+8）</small><p>收錄第一章〈日記的開始〉及第二章〈我的書房〉，保留原文、標點及段落，自動分割書寫單位與閱讀頁面。僅替換舊測試日記進度，保留其他存檔資料。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.19｜原生畫質預設</h3><small>2026/12/09 13:25:56（UTC+8）</small><p>預設使用裝置原生像素倍率，舊標準畫質設定升級一次；保留省電、標準及高畫質選項，新增高 DPI 手機畫布驗收。不改變場景縮放及玩法。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.18｜工程架構整理</h3><small>2026/12/09 10:54:14（UTC+8）</small><p>集中存檔、書籍、筆具、資源、商店、場景、繪圖與操作程式，拆分七個混合職責檔案並移除廢棄函式與空白預留模組。保留既有玩法、數值及存檔格式；未新增線上功能。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.17｜筆具操作交易化</h3><small>2026/12/08 23:25（UTC+8）</small><p>統一五種筆具主要操作、書籍選擇及筆記本編輯的狀態交易，保留原有玩法數值。</p></article>",
