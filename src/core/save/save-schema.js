@@ -18,6 +18,8 @@ const saveSchema=(()=>{
    for(const k of ['points','total'])assert(integer(d[k]),k);
    optional(d.ink,integer,'ink');if(d.inks!==undefined){assert(object(d.inks),'inks');for(const k of types)optional(d.inks[k],integer,'inks.'+k)}
    assert(object(d.inv)&&Object.values(d.inv).every(integer),'inv');
+   optional(d.dipGlyphs,v=>object(v)&&Object.entries(v).every(([c,n])=>glyph(c)&&integer(n)&&n<=(d.inv[c]||0)),'dip glyphs');
+   optional(d.dipClicks,n=>integer(n)&&n<5,'dip clicks');
    assert(Array.isArray(d.unlocked)&&d.unlocked.length>0&&d.unlocked.every(i=>integer(i)&&i<books.length)&&new Set(d.unlocked).size===d.unlocked.length,'unlocked');
    assert(integer(d.selected)&&d.unlocked.includes(d.selected),'selected');
    assert(Array.isArray(d.pos)&&d.pos.length<=books.length&&d.pos.every((n,i)=>integer(n)&&n<=books[i].lines.length),'pos');
@@ -51,7 +53,7 @@ const saveSchema=(()=>{
    // Derive serial lower bounds to avoid reusing existing identifiers after legacy migration.
    d.inkSerial=Math.max(integer(d.inkSerial)?d.inkSerial:0,0,...[...ids].map(id=>/^(ink|toy)-\d+$/.test(id)?Number(id.split('-')[1]):0));
    d.boxSerial=Math.max(integer(d.boxSerial)?d.boxSerial:0,0,...[...ids].map(id=>/^box-\d+$/.test(id)?Number(id.slice(4)):0));
-   optional(d.pen,p=>types.slice(0,5).includes(p),'pen');
+   optional(d.pen,p=>p==='dip'||types.slice(0,5).includes(p),'pen');
    if(d.penStates!==undefined){assert(object(d.penStates),'penStates');for(const [k,p] of Object.entries(d.penStates)){assert(object(p),'pen '+k);optional(p.board,Array.isArray,k+' board');
      if(k==='ballpoint'){optional(p.board,v=>v.every(q=>q===null||object(q)&&glyph(q.c)),'pair board');if(p.mahjong?.version===3){const m=p.mahjong;assert([m.hand,m.wall].every(a=>Array.isArray(a)&&a.every(glyph))&&Array.isArray(m.targets)&&m.targets.every(glyph)&&(m.draw===null||glyph(m.draw))&&integer(m.size)&&Array.isArray(m.river)&&m.river.every(glyph),'mahjong')}}
      if(['fountain','quill','brush'].includes(k)){assert(Array.isArray(p.board)&&Array.isArray(p.selected)&&Array.isArray(p.tray),'extra pen');assert(p.selected.every(i=>integer(i)&&i<p.board.length),'selected cells');

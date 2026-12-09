@@ -4,8 +4,8 @@ function switchPen(k){
  mutateGame('pen.select',['pen'],state=>penStateRules.select(state,k));
  fill();save();return true;
 }
-$('pen-pair').onclick=()=>switchPen('ballpoint');$('pen-type').onclick=()=>switchPen('typewriter');
-function preparePenState(){if(s.pen==='ballpoint')prepareBallpoint();else if(s.pen!=='typewriter')prepareExtraPen()}
+$('pen-pair').onclick=()=>switchPen('ballpoint');$('pen-type').onclick=()=>switchPen('typewriter');$('pen-dip').onclick=()=>switchPen('dip');
+function preparePenState(){if(s.pen==='ballpoint')prepareBallpoint();else if(s.pen!=='typewriter'&&s.pen!=='dip')prepareExtraPen()}
 function fill(){preparePenState();renderPenView()}
 // Explicit-state initialization; legacy callers use the adapter below.
 const extraPenHelpers={sortBoard,makeBrushRecipes,makeChainBoard,shuffleCards};

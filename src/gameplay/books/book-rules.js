@@ -1,6 +1,15 @@
 // Explicit-state economy commands, independent of rendering and persistence.
 const bookRules=(()=>{
  function has(state,requirements){return Object.entries(requirements).every(([c,n])=>(state.inv[c]||0)>=n)}
+ // Dip-pen glyphs can be spent normally, but cannot satisfy automatic book titles.
+ function spendGlyph(state,c,n){
+   state.inv[c]-=n;
+   if(state.dipGlyphs?.[c]){
+     const remaining=Math.max(0,state.dipGlyphs[c]-n);
+     if(remaining)state.dipGlyphs[c]=remaining;else delete state.dipGlyphs[c];
+   }
+ }
+ function hasTitle(state,requirements){return Object.entries(requirements).every(([c,n])=>(state.inv[c]||0)-(state.dipGlyphs?.[c]||0)>=n)}
  const PAGE_REWARD=50, CHAPTER_REWARD=500, BOOK_REWARD=1000;
  function pageStarts(book){return book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8)}
  function writeLine(state,books,countGlyphs){
@@ -8,7 +17,7 @@ const bookRules=(()=>{
    if(!line)return null;
    const required=countGlyphs(line);
    if(!has(state,required))return null;
-   for(const [c,n] of Object.entries(required))state.inv[c]-=n;
+   for(const [c,n] of Object.entries(required))spendGlyph(state,c,n);
    const earned=Object.values(required).reduce((a,b)=>a+b,0);
    state.pos[i]++;const completed=state.pos[i]===book.lines.length;
    const pageCompleted=completed||pageStarts(book).includes(state.pos[i]);
@@ -17,10 +26,10 @@ const bookRules=(()=>{
    state.points+=earned+pageBonus+chapterBonus+(completed?BOOK_REWARD:0);
    return {earned,completed,pageCompleted,pageBonus,chapterBonus};
  }
- function exchange(state,c){if(c===null||(state.inv[c]||0)<5)return false;state.inv[c]-=5;state.points++;return true}
+ function exchange(state,c){if(c===null||(state.inv[c]||0)<5)return false;spendGlyph(state,c,5);state.points++;return true}
  function unlock(state,books,countGlyphs){
    const added=[];
-   for(let i=1;i<books.length;i++)if(!state.unlocked.includes(i)&&has(state,countGlyphs(books[i].name))){state.unlocked.push(i);state.points+=5;added.push(i)}
+   for(let i=1;i<books.length;i++)if(!state.unlocked.includes(i)&&hasTitle(state,countGlyphs(books[i].name))){state.unlocked.push(i);state.points+=5;added.push(i)}
    return added;
  }
  function select(state,index,markTutorial=false){
