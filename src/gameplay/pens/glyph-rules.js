@@ -2,7 +2,6 @@
 function shuffleCards(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function awardGlyph(state,c,n){c=normalizeGlyphs(c);state.inv[c]=(state.inv[c]||0)+n;state.invOrder[c]=++state.invSeq;state.total+=n;return true}
-function award(c,n){return mutateGame('glyph.award',['glyphs'],state=>awardGlyph(state,c,n))}
 function collectTypingGlyphs(state,eligible){
  const g=Math.min(eligible.length,inkRules.available(state,'typewriter'));
  if(!g||!inkRules.take(state,'typewriter',g))return [];

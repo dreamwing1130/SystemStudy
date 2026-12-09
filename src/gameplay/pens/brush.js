@@ -24,7 +24,6 @@ function brushMerge(a,b){
 
 function brushRefund(p){return p.board.reduce((n,x)=>n+(x?.kind==='char'?2:x?.kind==='stroke'?1:0),0)}
 
-function inkRefundBrush(p){const sources=p.board.flatMap(x=>x?.sources||(x?.kind==='char'?['universal','universal']:x?.kind==='stroke'?['universal']:[]));inkRefundSources(sources)}
 
 function brushDropKind(board,from,to){const x=board[from],y=board[to];if(!x||from===to||to<0||to>=board.length)return '';if(!y)return 'move';if(x.kind===y.kind&&x.c===y.c)return x.kind==='stroke'?'merge':'collect';return ''}
 function brushTarget(e){const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell]');return b&&extraBoard.contains(b)?b:null}
@@ -39,3 +38,9 @@ $('brush-sort').onclick=()=>{if(s.pen!=='brush')return;const p=extraState();muta
 function animateBrushSpawn(i,origin,c){const cell=extraBoard.children[i];if(!cell||s.pen!=='brush'||matchMedia('(prefers-reduced-motion: reduce)').matches||!cell.animate)return;const r=cell.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,g=document.createElement('div');g.className='brush-ghost brush-spawn-ghost';g.textContent=c;g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.fontSize=getComputedStyle(cell).fontSize;g.style.left=x+'px';g.style.top=y+'px';mountBrushGhost(g);cell.classList.add('brush-spawn-pending');const dx=origin.x-x,dy=origin.y-y;const anim=g.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.45)',opacity:.65},{transform:'translate(-50%,-50%) translate('+dx*.45+'px,'+(dy*.45-28)+'px) scale(1.08)',opacity:1,offset:.55},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});const cleanup=()=>{if(!g.isConnected)return;g.remove();cell.classList.remove('brush-spawn-pending');if(cell.isConnected&&s.pen==='brush'){cell.classList.add('brush-merged');setTimeout(()=>cell.classList.remove('brush-merged'),300)}};anim.onfinish=cleanup;anim.oncancel=cleanup;setTimeout(cleanup,350)}
 
 function mountBrushGhost(g){document.body.append(g);if(typeof g.showPopover==='function'){g.setAttribute('popover','manual');try{g.showPopover()}catch{g.removeAttribute('popover')}}}
+
+function spawnBrush(state,p,i,createStroke){
+ if(state.pen!=='brush'||state.penStates?.brush!==p||p.board[i]!==null)return false;
+ const used=inkRules.take(state,'brush',1);if(!used)return false;
+ p.board[i]={kind:'stroke',c:createStroke(),sources:used};return true;
+}
