@@ -10,3 +10,7 @@ if(!['ballpoint','fountain','quill','brush','typewriter'].includes(s.pen))s.pen=
 if(!Array.isArray(s.pos))s.pos=[1,0,0];if(s.pos[0]===0)s.pos[0]=1;
 if(!s.storeCart||typeof s.storeCart!=='object'||Array.isArray(s.storeCart))s.storeCart={};
 if(s.room!=='stationery')s.room='study';
+
+// The former six-line diary was a placeholder, not a prefix of the published text.
+// Preserve unlocks, inventory, points and all other book progress; restart only that title once.
+if(s.diaryContentRevision!==1){s.pos[1]=0;s.diaryContentRevision=1;}

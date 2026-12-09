@@ -164,3 +164,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .save-management-actions{display:flex;gap:6px;flex-wrap:wrap}#save-management-status{overflow-wrap:anywhere}
 
 #perf-monitor{position:absolute;z-index:5;top:8px;left:8px;max-width:90%;white-space:pre-wrap;pointer-events:none;margin:0;padding:6px;background:#171512db;color:#fff;font:11px monospace;border-radius:4px}#perf-monitor[hidden]{display:none}
+
+/* Written book pages; the paper itself remains scrollable on small displays. */
+.book-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;flex:none}.book-pagination button{min-width:44px;min-height:36px}.book-pagination span{font-variant-numeric:tabular-nums}

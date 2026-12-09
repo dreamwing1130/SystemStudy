@@ -341,6 +341,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>{const before=JSON.stringify(s);draw();return JSON.stringify(s)===before}),true);
    await page.evaluate(()=>{setSpaceRoom('stationery');setSpaceRoom('study')});
    assert.equal(await page.evaluate(()=>sceneManager.current==='study'&&sceneManager.definition('study').cols===16&&furniture===sceneFurniture.get('study')&&!collision(px,py)),true);
+   // The diary uses the actual shelf reader, with automatic pagination and no future text.
+   assert.equal(await page.evaluate(()=>{if(!s.unlocked.includes(1))s.unlocked.push(1);s.selected=1;s.pos[1]=0;bookPage=-1;renderEconomyView({pen:false});return $('paper').textContent.includes('尚未書寫。')&&$('book-next').disabled}),true);
+   assert.equal(await page.evaluate(()=>{const diary=books[1],boundary=diary.pageStarts[1];s.pos[1]=boundary;bookPage=-1;renderEconomyView({pen:false});const previous=$('paper').textContent;for(const [c,n] of Object.entries(counts(diary.lines[boundary])))s.inv[c]=n;renderEconomyView({pen:false});$('write').click();const latest=$('paper').textContent;const label=$('book-page-label').textContent;$('book-prev').click();const first=$('paper').textContent;$('book-next').click();return s.pos[1]===boundary+1&&label==='2 / 2'&&latest.endsWith(diary.lines[boundary])&&first===previous&&$('paper').textContent===latest&&$('book-next').disabled}),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    // A real high-DPR mobile viewport must use native backing pixels by default.
    const mobile=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:3,isMobile:true,hasTouch:true});
