@@ -1,6 +1,8 @@
 // Explicit-state economy commands, independent of rendering and persistence.
 const bookRules=(()=>{
  function has(state,requirements){return Object.entries(requirements).every(([c,n])=>(state.inv[c]||0)>=n)}
+ const PAGE_REWARD=50;
+ function pageStarts(book){return book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8)}
  function writeLine(state,books,countGlyphs){
    const i=state.selected,book=books[i],line=book?.lines[state.pos[i]];
    if(!line)return null;
@@ -9,8 +11,10 @@ const bookRules=(()=>{
    for(const [c,n] of Object.entries(required))state.inv[c]-=n;
    const earned=Object.values(required).reduce((a,b)=>a+b,0);
    state.pos[i]++;const completed=state.pos[i]===book.lines.length;
-   state.points+=earned+(completed?10:0);
-   return {earned,completed};
+   const pageCompleted=completed||pageStarts(book).includes(state.pos[i]);
+   const pageBonus=pageCompleted?PAGE_REWARD:0;
+   state.points+=earned+pageBonus+(completed?10:0);
+   return {earned,completed,pageCompleted,pageBonus};
  }
  function exchange(state,c){if(c===null||(state.inv[c]||0)<5)return false;state.inv[c]-=5;state.points++;return true}
  function unlock(state,books,countGlyphs){
@@ -26,12 +30,12 @@ const bookRules=(()=>{
  }
  // Only written content is readable. Fixed page boundaries do not change with viewport size.
  function pageData(book,progress,page=-1){
-   const starts=book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8);
+   const starts=pageStarts(book);
    const written=starts.filter(start=>start===0||start<progress);
    const index=page<0?written.length-1:Math.max(0,Math.min(page,written.length-1));
    const start=written[index],end=Math.min(progress,starts[index+1]??book.lines.length);
    return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n')};
  }
- return {has,writeLine,exchange,unlock,select,pageData};
+ return {has,writeLine,exchange,unlock,select,pageData,PAGE_REWARD};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;
