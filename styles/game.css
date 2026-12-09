@@ -167,3 +167,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Written book pages; the paper itself remains scrollable on small displays. */
 .book-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;flex:none}.book-pagination button{min-width:44px;min-height:36px}.book-pagination span{font-variant-numeric:tabular-nums}
+
+/* Chapter contents appear only when two or more chapters are unlocked. */
+#book-contents-slot{flex:none;min-height:0}#book-contents{border:1px solid #ded3bb;border-radius:6px;padding:6px 8px;margin:4px 0;background:#fffdf5}#book-contents summary{cursor:pointer;min-height:32px;line-height:32px;font-weight:600}#book-contents-list{display:grid;gap:4px;max-height:23dvh;overflow:auto}#book-contents-list button{text-align:left;min-height:36px;white-space:normal;font-size:13px}
