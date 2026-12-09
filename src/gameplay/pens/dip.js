@@ -66,11 +66,13 @@ if($('dip-bottle')){
    dipMouseHandled=false;
    if(e.pointerType!=='mouse'||e.button!==0)return;
    dipMouseHandled=startDipHold('mouse');
+   if(dipHoldSource==='mouse'){try{bottle.setPointerCapture(e.pointerId)}catch{}}
  });
  bottle.onclick=e=>{
    if(e.detail>0&&dipMouseHandled){dipMouseHandled=false;return}
    performDipTap();
  };
+ bottle.addEventListener('lostpointercapture',()=>stopDipHold('mouse'));
  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')stopDipHold('mouse')});
  window.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')stopDipHold('mouse')});
  window.addEventListener('blur',()=>stopDipHold());
