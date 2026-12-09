@@ -21,12 +21,18 @@ const penStateRules=(()=>{
   if(pen==='brush')return p.layoutVersion!==3;
   return !p.board.length||(!p.board.some(Boolean)&&!p.tray.length)||p.signature!==chars.join('|')||(pen==='fountain'&&p.layoutVersion!==2);
  }
+ function needsPrepare(state,pen,chars){
+  const p=state.penStates?.[pen];
+  if(!p)return true;
+  if(needsReset(p,pen,chars))return true;
+  return pen==='brush'&&(!p.recipes||(!Object.keys(p.recipes).length&&chars.length>0));
+ }
  function prepare(state,pen,chars,helpers){
   const p=ensure(state,pen);
   if(needsReset(p,pen,chars))reset(p,pen,chars,helpers);
   if(pen==='brush'&&(!p.recipes||(!Object.keys(p.recipes).length&&chars.length)))p.recipes=helpers.makeBrushRecipes(p);
   return p;
  }
- return Object.freeze({supports,select,ensure,reset,needsReset,prepare});
+ return Object.freeze({supports,select,ensure,reset,needsReset,needsPrepare,prepare});
 })();
 if(typeof module!=='undefined')module.exports=penStateRules;
