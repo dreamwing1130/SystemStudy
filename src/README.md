@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.25
+# Source layout · Beta 0.25.26
 
 No build step. The source tree groups existing features by responsibility. Classic scripts retain explicit dependency order in index.html; main.mjs starts the game after all registrations. Do not reorder scripts independently.
 
@@ -29,4 +29,4 @@ World performance: geometry caches layout records, spatial buckets, depth order 
 
 Native ES modules: `main.mjs` is the sole startup caller, imports the explicit-state GameStore, scene definitions, SceneManager, camera projection and renderer contract. Existing classic scripts remain as a compatibility adapter; load them before main.mjs. New modules should not reference global game data or DOM. Store commands validate before mutation; domain revisions are published on accepted commands, critical purchases use immediate persistence, and compound pen operations keep caller-owned saves. The Canvas backend still reads legacy drawing helpers; the renderer interface is a migration boundary, not a fully portable backend yet.
 
-Dip pen (`gameplay/pens/dip.js`): five taps per random acquired-book glyph; saved tap progress and per-glyph ineligible counts. Book rules consume dip glyphs first and exclude them from automatic title matching. Ink supplies and free notebook remain unchanged.
+Dip pen (`gameplay/pens/dip.js`): five taps per random acquired-book glyph; saved tap progress and per-glyph ineligible counts. Book rules consume dip glyphs first and exclude them from automatic title matching. Consumes one quill ink drop per reward (universal fallback). Desktop mouse/space hold uses one 200 ms repeat timer; stops on release, blur, ink depletion, panel close or pen switch. Free notebook remains unchanged.

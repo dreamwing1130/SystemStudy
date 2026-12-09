@@ -1,5 +1,6 @@
 function switchPen(k){
  if(!penStateRules.supports(k))return false;
+ if(k!=='dip')stopDipHold();
  if(typingRun)endTyping('本輪結束');
  mutateGame('pen.select',['pen'],state=>penStateRules.select(state,k));
  fill();save();return true;
