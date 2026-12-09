@@ -1,7 +1,7 @@
 /* Explicit-state pen board regression. Run with node tests/pen-state-rules.cjs */
 'use strict';
 const assert=require('node:assert/strict');
-const rules=require('../src/gameplay/pen-state-rules.js');
+const rules=require('../src/gameplay/pens/pen-state-rules.js');
 const helpers={
  sortBoard:chars=>chars.map(c=>[c]),
  makeBrushRecipes:()=>({甲:'乙'}),

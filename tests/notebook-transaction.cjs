@@ -7,8 +7,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 (async()=>{
  const {createGameStore}=await import('../src/core/game-store.mjs');
  const storage=new Map();
- const core=['src/features/furniture/stack-rules.js','src/core/save-schema.js','src/gameplay/ink-rules.js','src/gameplay/book-rules.js','src/core/save-scheduler.js','src/core/state.js'].map(read).join('\n');
- const source=read('src/gameplay/economy-books.js');
+ const core=['src/features/furniture/stack-rules.js','src/core/save/save-schema.js','src/gameplay/economy/ink-rules.js','src/gameplay/books/book-rules.js','src/core/save/save-scheduler.js','src/core/state.js'].map(read).join('\n');
+ const source=read('src/gameplay/books/economy-books.js');
  function boot(){
   const nodes=new Map();
   const ctx=vm.createContext({console,setTimeout,clearTimeout,createGameStore,document:{getElementById:id=>null,addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});

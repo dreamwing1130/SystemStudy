@@ -1,6 +1,6 @@
 # Source layout · Beta 0.25.17
 
-No build step. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
+No build step. Source paths were grouped without changing runtime behavior. Save helpers live in `core/save/`, pen modes in `gameplay/pens/`, book rules and views in `gameplay/books/`, ink rules in `gameplay/economy/`, scene management in `world/scene/`, drawing in `world/render/`, and input in `ui/input/`. Mixed-responsibility files will be separated in the next stage; their execution order remains unchanged. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
 
 | Area | Modules and ownership |
 |---|---|
@@ -15,7 +15,7 @@ Future feature stubs grocery/catalog.js and social/service.js are not active. Pr
 
 Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. Run `node tests/notebook-transaction.cjs` and `node tests/pen-state-rules.cjs` for persistent notebook transactions and explicit pen board state. CI is not equivalent to device performance or mobile acceptance.
 
-Art: src/data/art-manifest.js defines art-only paths, revisions, directions and pixel anchors; world/furniture-sprites.js composes sprite layers and falls back to procedural drawing. tools/validate-art.cjs validates manifest records; tools/convert-art.py produces non-destructive derivatives. Performance: core/performance-monitor.js is opt-in; tests/geometry-performance.cjs produces synthetic Node timings, not device FPS.
+Art: src/data/art-manifest.js defines art-only paths, revisions, directions and pixel anchors; world/render/furniture-sprites.js composes sprite layers and falls back to procedural drawing. tools/validate-art.cjs validates manifest records; tools/convert-art.py produces non-destructive derivatives. Performance: core/performance-monitor.js is opt-in; tests/geometry-performance.cjs produces synthetic Node timings, not device FPS.
 
 World performance: geometry caches layout records, spatial buckets, depth order and under-furniture relationships; movement queries swept regions then applies exact collision. The world loop runs RAF while moving/animated, otherwise a 100 ms legacy-state watchdog; hidden tabs suspend it. Asset cache has a 48 MiB estimated decoded budget, excluding currently pinned assets, and background canvases are explicitly released on replacement.
 
