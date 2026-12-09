@@ -13,8 +13,6 @@ const extraPenHelpers={sortBoard,makeBrushRecipes,makeChainBoard,shuffleCards};
 function extraState(){return penStateRules.ensure(s,s.pen)}
 function extraNew(p){penStateRules.reset(p,s.pen,pool(),extraPenHelpers)}
 
-function extraAward(c,n,quiet=false){if(inkAvailable(s.pen)<1){$('extra-status').textContent='墨水不足。';sound(true);return false}inkSpend(s.pen,1);award(c,n);unlock();if(!quiet)sound(false);$('extra-status').textContent='獲得 '+n+' 個「'+c+'」';return true}
-
 function selectExtraCell(state,p,i){
  if(state.penStates?.[state.pen]!==p||!Number.isInteger(i)||i<0||i>=p.board.length)return null;
  if(state.pen==='brush'){
@@ -36,7 +34,11 @@ function extraPick(i){
  if(s.pen==='brush'){if(result.from!==undefined&&result.from!==i)brushMerge(result.from,i);renderExtra();return}
  if(result.chain)penSfx('chain',result.chain);save();renderExtra();
 }
-function prepareExtraPen(){penStateRules.prepare(s,s.pen,pool(),extraPenHelpers)}
+function prepareExtraPen(){
+ const pen=s.pen,chars=pool();
+ if(!penStateRules.needsPrepare(s,pen,chars))return false;
+ return mutateGame('pen.prepare',['penStates'],state=>{penStateRules.prepare(state,pen,chars,extraPenHelpers);return true});
+}
 function renderExtra(){prepareExtraPen();renderExtraView()}
 function renderExtraView(){const p=s.penStates[s.pen],chars=pool(),root=$('extra-board');if(s.pen==='quill'){root.replaceChildren();root.className='ink-sort';if(!p.board.length)root.textContent='目前沒有待收集的字。';$('brush-spawn').hidden=true;$('brush-sort').hidden=true;$('quill-tray').hidden=true;$('chain-lines').replaceChildren();$('extra-collect').hidden=true;$('extra-reset').textContent='重置本盤';$('extra-rule').textContent='選取墨水瓶，再選空瓶或頂端同字的瓶。四個同字裝滿即可收取（1 墨水）。';p.board.forEach((t,i)=>{const wrap=document.createElement('div');wrap.className='sort-wrap';const b=document.createElement('button');b.className='sort-bottle';b.classList.toggle('chosen',p.selected.includes(i));b.setAttribute('aria-label','墨水瓶 '+(i+1)+' '+t.join(' '));for(let j=3;j>=0;j--){const el=document.createElement('span');const c=t[j];el.textContent=c||'';if(c){el.style.background='hsl('+((c.codePointAt(0)*137.508)%360)+' 48% 76%)';el.style.color='#302820'}b.append(el)}b.onclick=()=>sortPick(i);wrap.append(b);if(t.length===4&&t.every(c=>c===t[0])){const collect=document.createElement('button');collect.className='sort-collect';collect.textContent='收取';collect.disabled=inkAvailable('quill')<1;collect.onclick=()=>sortCollect(i);wrap.append(collect)}root.append(wrap)});return}$('brush-spawn').hidden=s.pen!=='brush';$('brush-sort').hidden=s.pen!=='brush';$('brush-sort').disabled=!p.board.some(Boolean);$('brush-spawn').disabled=inkAvailable('brush')<1||!p.board.includes(null)||!chars.length;$('extra-reset').textContent=s.pen==='brush'?'清盤（返還 '+brushRefund(p)+' 墨水）':'重置本盤';root.replaceChildren();root.className=s.pen;const tray=$('quill-tray');tray.hidden=s.pen!=='quill';tray.replaceChildren();if(s.pen==='quill')for(let i=0;i<7;i++){const slot=document.createElement('span');slot.textContent=p.tray[i]||'';tray.append(slot)}$('chain-lines').replaceChildren();$('extra-collect').hidden=s.pen!=='fountain';$('extra-collect').disabled=p.selected.length<2;$('extra-rule').textContent=s.pen==='fountain'?'連接相鄰同字，N字獲得N−1字材。':s.pen==='quill'?'先取上層字牌，七格暫存，三同字合一。 暫存：'+(p.tray.join(' ')||'空'):'相同筆畫合成固定漢字，兩個同字收取。 本盤配方：'+Object.entries(p.recipes||{}).map(([a,b])=>a+'＋'+a+'＝'+b).join('　');if(!chars.length&&s.pen!=='brush'){root.textContent='目前沒有待收集的字。';return}p.board.forEach((c,i)=>{const b=document.createElement('button');b.textContent=s.pen==='brush'?(c?.c||''):(c||'');b.disabled=(s.pen!=='brush'&&!c)||(s.pen==='quill'&&(!!p.board[i+12]||p.tray.length>=7));b.classList.toggle('chosen',p.selected.includes(i));b.dataset.cell=i;b.onclick=()=>{if(!suppressExtraClick)extraPick(i)};root.append(b)});if(s.pen==='fountain')requestAnimationFrame(drawChainLines)}
 let extraDrag=null,suppressExtraClick=false;
