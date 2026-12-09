@@ -1,4 +1,4 @@
-# Source layout · Beta 0.25.21
+# Source layout · Beta 0.25.22
 
 No build step. The source tree groups existing features by responsibility. Classic scripts retain explicit dependency order in index.html; main.mjs starts the game after all registrations. Do not reorder scripts independently.
 

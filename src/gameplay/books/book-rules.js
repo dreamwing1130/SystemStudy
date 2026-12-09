@@ -1,7 +1,7 @@
 // Explicit-state economy commands, independent of rendering and persistence.
 const bookRules=(()=>{
  function has(state,requirements){return Object.entries(requirements).every(([c,n])=>(state.inv[c]||0)>=n)}
- const PAGE_REWARD=50;
+ const PAGE_REWARD=50, BOOK_REWARD=1000;
  function pageStarts(book){return book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8)}
  function writeLine(state,books,countGlyphs){
    const i=state.selected,book=books[i],line=book?.lines[state.pos[i]];
@@ -13,7 +13,7 @@ const bookRules=(()=>{
    state.pos[i]++;const completed=state.pos[i]===book.lines.length;
    const pageCompleted=completed||pageStarts(book).includes(state.pos[i]);
    const pageBonus=pageCompleted?PAGE_REWARD:0;
-   state.points+=earned+pageBonus+(completed?10:0);
+   state.points+=earned+pageBonus+(completed?BOOK_REWARD:0);
    return {earned,completed,pageCompleted,pageBonus};
  }
  function exchange(state,c){if(c===null||(state.inv[c]||0)<5)return false;state.inv[c]-=5;state.points++;return true}
@@ -36,6 +36,6 @@ const bookRules=(()=>{
    const start=written[index],end=Math.min(progress,starts[index+1]??book.lines.length);
    return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n')};
  }
- return {has,writeLine,exchange,unlock,select,pageData,PAGE_REWARD};
+ return {has,writeLine,exchange,unlock,select,pageData,PAGE_REWARD,BOOK_REWARD};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;

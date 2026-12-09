@@ -11,7 +11,7 @@ function updateBookProgress(){
  const book=books[s.selected],pos=s.pos[s.selected],line=book.lines[pos],key=s.selected+':'+pos;
  if(economyViewCache.paper!==key){
    economyViewCache.paper=key;
-   setText('progress',`進度 ${pos} / ${book.lines.length} 行 · 每完成一頁額外 +${bookRules.PAGE_REWARD} 積分`);
+   setText('progress',`進度 ${pos} / ${book.lines.length} 行 · 每完成一頁額外 +${bookRules.PAGE_REWARD} 積分 · 完本 +${bookRules.BOOK_REWARD} 積分`);
    $('needed').replaceChildren();
    for(const c of Array.from(line||'').filter(c=>!/\s/.test(c))){const el=document.createElement('span');el.textContent=c;$('needed').append(el)}
  }
@@ -32,7 +32,7 @@ $('write').onclick=()=>{
  const result=mutateGame('book.write',['books','glyphs','points'],state=>bookRules.writeLine(state,books,counts));if(!result)return;
  bookPage=-1;
  const {earned,completed,pageBonus}=result;
- const message=(completed?'完本！':pageBonus?'完成一頁！':'成功書寫一行，')+'獲得 '+earned+' 書寫積分'+(pageBonus?'、'+pageBonus+' 完頁積分':'')+(completed?'及 10 完本積分':'')+'。';
+ const message=(completed?'完本！':pageBonus?'完成一頁！':'成功書寫一行，')+'獲得 '+earned+' 書寫積分'+(pageBonus?'、'+pageBonus+' 完頁積分':'')+(completed?'及 '+bookRules.BOOK_REWARD+' 完本積分':'')+'。';
  $('status').textContent=message;
  $('book-reward-status').textContent=message;
  render();
