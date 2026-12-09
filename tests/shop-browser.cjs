@@ -266,8 +266,11 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>roomMenu(true));await page.getByRole('button',{name:'背包',exact:true}).click();
    assert.equal(await page.locator('[data-inventory-grid="bag"]').count(),1);
    assert.equal(await page.evaluate(()=>keyboardOptions($('bag-dialog')).some(el=>el.tagName==='SUMMARY')),true);
-   await page.locator('.inventory-keyboard summary').focus();await page.keyboard.press('Enter');
-   assert.equal(await page.locator('.inventory-keyboard').evaluate(el=>el.open),true);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await page.locator('.inventory-keyboard summary').focus();
+   await page.waitForFunction(()=>document.activeElement===$('ink-inventory').querySelector('.inventory-keyboard summary'));
+   await page.keyboard.press('Enter');
+   await page.waitForFunction(()=>$('ink-inventory').querySelector('.inventory-keyboard').open);
    await page.getByRole('combobox',{name:'來源容器',exact:true}).focus();
    await page.keyboard.press('ArrowRight'); // select the open box
    await page.getByRole('combobox',{name:'移動物品',exact:true}).focus();
@@ -351,13 +354,42 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>{if(!s.unlocked.includes(1))s.unlocked.push(1);s.selected=1;const diary=books[1],boundary=diary.pageStarts[1];s.pos[1]=boundary-1;const required=counts(diary.lines[boundary-1]);for(const [c,n] of Object.entries(required))s.inv[c]=n;const before=s.points;renderEconomyView({pen:false});$('write').click();const expected=Object.values(required).reduce((a,b)=>a+b,0)+50;const after=s.points;const shown=$('book-reward-status').textContent.includes('50 完頁積分');renderEconomyView({pen:false});$('book-prev').click();$('book-next').click();return s.pos[1]===boundary&&after-before===expected&&s.points===after&&shown}),true);
    assert.equal(await page.evaluate(()=>{if(!s.unlocked.includes(1))s.unlocked.push(1);s.selected=1;s.pos[1]=0;bookPage=-1;renderEconomyView({pen:false});return $('paper').textContent.includes('尚未書寫。')&&$('book-next').disabled}),true);
    assert.equal(await page.evaluate(()=>{const diary=books[1],boundary=diary.pageStarts[1];s.pos[1]=boundary;bookPage=-1;renderEconomyView({pen:false});const previous=$('paper').textContent;for(const [c,n] of Object.entries(counts(diary.lines[boundary])))s.inv[c]=n;renderEconomyView({pen:false});$('write').click();const latest=$('paper').textContent;const label=$('book-page-label').textContent;$('book-prev').click();const first=$('paper').textContent;$('book-next').click();return s.pos[1]===boundary+1&&label==='2 / 2'&&latest.endsWith(diary.lines[boundary])&&first===previous&&$('paper').textContent===latest&&$('book-next').disabled}),true);
-   // Dip pen: full acquired-book pool, five taps, no title discovery, no ink charge.
-   assert.equal(await page.evaluate(()=>{switchPen('dip');s.dipClicks=0;const before=s.total,ink=inkTotal(),unlocked=s.unlocked.join(','),pool=dipPool(s,books);if($('dip-area').hidden||!$('pair-area').hidden||!$('extra-pen').hidden||!$('type-area').hidden||!pool.length)return false;for(let i=0;i<4;i++)$('dip-bottle').click();if(s.total!==before||$('dip-progress').textContent!=='4 / 5')return false;$('dip-bottle').click();const glyph=$('dip-status').textContent.match(/「(.*?)」/)?.[1];return s.total===before+1&&s.dipClicks===0&&pool.includes(glyph)&&s.dipGlyphs[glyph]>=1&&inkTotal()===ink&&s.unlocked.join(',')===unlocked}),true);
+   // Reached but still locked titles survive advancing past the source line.
+   assert.equal(await page.evaluate(()=>{const prev={unlocked:s.unlocked,pos:s.pos,article:$('type-article').value};try{s.unlocked=[0];s.pos=[books[0].lines.length,0,0];$('type-article').value='0';return pendingBookTitles(s,books).includes('系統日記')&&materialChars('系統日記').every(c=>pool().includes(c))&&typingWords().includes('系統日記')&&!pendingBookTitles(s,books).includes('千字文')}finally{s.unlocked=prev.unlocked;s.pos=prev.pos;$('type-article').value=prev.article}}),true);
+   // Dip pen: full acquired-book pool, five taps, one shared quill ink drop, no title discovery.
+   assert.equal(await page.evaluate(()=>{s.inkItems.push(inkNew('quill',20,'desk'));inkSync();switchPen('dip');s.dipClicks=0;const before=s.total,ink=inkTotal(),quill=s.inks.quill,unlocked=s.unlocked.join(','),pool=dipPool(s,books);if($('dip-area').hidden||!$('pair-area').hidden||!$('extra-pen').hidden||!$('type-area').hidden||!pool.length)return false;for(let i=0;i<4;i++)$('dip-bottle').click();if(s.total!==before||inkTotal()!==ink||$('dip-progress').textContent!=='4 / 5')return false;$('dip-bottle').click();const glyph=$('dip-status').textContent.match(/「(.*?)」/)?.[1];return s.total===before+1&&s.dipClicks===0&&pool.includes(glyph)&&s.dipGlyphs[glyph]>=1&&inkTotal()===ink-1&&s.inks.quill===quill-1&&s.unlocked.join(',')===unlocked}),true);
    await page.evaluate(()=>{for(let i=0;i<3;i++)$('dip-bottle').click();save()});
    await page.reload({waitUntil:'load'});await page.waitForFunction(()=>gameBootstrap.started);
    assert.equal(await page.evaluate(()=>s.pen==='dip'&&s.dipClicks===3&&$('dip-progress').textContent==='3 / 5'),true);
+   // Actual desktop mouse hold and spacebar hold use one repeat timer and stop on release.
+   await page.evaluate(()=>{roomMenu(false);near=furniture.find(f=>f.catalogId==='desk-writing-001');interact();});
+   const bottle=page.locator('#dip-bottle');
+   await bottle.waitFor({state:'visible'});
+   await page.evaluate(()=>{s.dipClicks=0;renderDipPen()});
+   await bottle.click();
+   assert.equal(await page.evaluate(()=>s.dipClicks),1,'short mouse click must count once');
+   const mouseBefore=await page.evaluate(()=>s.total);
+   await bottle.hover();await page.mouse.down();
+   await page.waitForFunction(n=>s.total>n,mouseBefore);
+   await page.mouse.up();
+   const mouseAfter=await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]);
+   await page.waitForTimeout(450);
+   assert.deepEqual(await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]),mouseAfter,'mouse release must stop repeating');
+   const spaceBefore=await page.evaluate(()=>s.total);
+   await page.keyboard.down('Space');
+   await page.waitForFunction(n=>s.total>n,spaceBefore);
+   await page.keyboard.up('Space');
+   const spaceAfter=await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]);
+   await page.waitForTimeout(450);
+   assert.deepEqual(await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]),spaceAfter,'space release must stop repeating');
+   await page.keyboard.down('Space');
    await page.evaluate(()=>switchPen('ballpoint'));
-   assert.equal(await page.evaluate(()=>$('dip-area').hidden&&!$('pair-area').hidden),true);
+   const switched=await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]);
+   await page.waitForTimeout(450);
+   await page.keyboard.up('Space');
+   assert.deepEqual(await page.evaluate(()=>[s.total,s.dipClicks,inkTotal()]),switched,'pen switch must stop repeating');
+   assert.equal(await page.evaluate(()=>$('dip-area').hidden&&!$('pair-area').hidden&&dipHoldTimer===null),true);
+   await page.evaluate(()=>closeDialog());await page.waitForFunction(()=>!active);
    assert.deepEqual(errors,[],'Uncaught browser errors');
    // A real high-DPR mobile viewport must use native backing pixels by default.
    const mobile=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:3,isMobile:true,hasTouch:true});

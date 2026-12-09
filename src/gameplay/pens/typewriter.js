@@ -7,7 +7,7 @@ const typingArticles=[
 let typingRun=null,typingTimer=null,composing=false;
 s.penLevels=s.penLevels||{};for(const k of ['ballpoint','fountain','quill','brush','typewriter'])s.penLevels[k]=Math.max(1,Math.min(10,s.penLevels[k]||1));
 typingArticles.forEach((a,i)=>{let o=document.createElement('option');o.value=i;o.textContent=a.name;$('type-article').append(o)});
-function typingWords(){let a=typingArticles[Number($('type-article').value)];return a.text.split(Number($('type-article').value)===0?/\s+/:/\r?\n/).filter(Boolean)}
+function typingWords(){const randomMode=Number($('type-article').value)===0,a=typingArticles[Number($('type-article').value)],words=a.text.split(randomMode?/\s+/:/\r?\n/).filter(Boolean);return randomMode?[...new Set([...words,...pendingBookTitles(s,books)])]:words}
 function typingCoverage(){let p=pool(),chars=new Set(materialChars(typingWords().join('')));$('type-coverage').textContent='涵蓋目前所需字材 '+p.filter(c=>chars.has(c)).length+' / '+p.length+' 種'}
 function typingReward(r,completed){const accuracy=r.attempted?1-r.errors/r.attempted:0;const accurate=completed&&r.correct>0&&accuracy>=(r.duration===300?.75:1);const fast=completed&&r.correct*60>=27*r.duration&&accuracy>=.25;return {accurate,fast,mult:(accurate?2:1)*(fast?2:1)}}
 function typingRewardRule(){let d=Number($('type-duration').value);$('type-reward-rule').textContent='完整挑戰：正確率 '+(d===300?'75% 以上':'100%')+' ×2；每分鐘 27 正確字以上且錯誤率不超過 75% ×2。額外字材免墨水。'}

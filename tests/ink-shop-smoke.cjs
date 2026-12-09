@@ -26,16 +26,38 @@ const penContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,s
 vm.runInContext(stateSrc+'\n'+read('src/gameplay/pens/glyph-rules.js')+'\n'+read('src/gameplay/pens/ballpoint.js')+'\nglobalThis.api={s,collectTypingGlyphs,discardMahjong,claimMahjong,winMahjong,toggleMahjongOption,restartMahjong};',penContext);
 const pen=penContext.api;
 const dipContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console});
-vm.runInContext(stateSrc+'\n'+read('src/gameplay/pens/glyph-rules.js')+'\n'+read('src/gameplay/pens/dip.js')+'\nglobalThis.api={s,dipPool,tapDipPen,awardGlyph,bookRules,counts};',dipContext);
+vm.runInContext(stateSrc+'\n'+read('src/gameplay/pens/glyph-rules.js')+'\n'+read('src/gameplay/pens/dip.js')+'\nglobalThis.api={s,dipPool,tapDipPen,awardGlyph,bookRules,counts,inkRules,pendingBookTitles,standardGlyphPool,books};',dipContext);
 const dip=dipContext.api, dipBooks=[{name:'甲',lines:['乙','丙']},{name:'丙',lines:['丁']},{name:'戊',lines:['己']}];
 dip.s.pen='dip';dip.s.unlocked=[0];dip.s.pos=[1,0,0];
 assert.equal(dip.dipPool(dip.s,dipBooks).join(''),'甲乙丙');
+dip.s.inkItems.push({id:'dip-test-quill',type:'quill',amount:1,location:'desk',bag:[1,2]});dip.inkRules.sync(dip.s);
+// A reached title stays in the ordinary pens' pool, even when the source book is finished.
+const titleBooks=[{name:'手冊',lines:['甲','乙','丁']},{name:'甲乙',lines:['丙']},{name:'甲丙',lines:['戊']}];
+const reached={unlocked:[0],pos:[0,0,0]};
+assert.equal(dip.pendingBookTitles(reached,titleBooks).length,0);
+assert.equal(dip.standardGlyphPool(reached,titleBooks).join(''),'甲');
+reached.pos[0]=1;
+assert.equal(dip.pendingBookTitles(reached,titleBooks).join(','),'甲乙');
+assert.equal(dip.standardGlyphPool(reached,titleBooks).join(''),'乙甲');
+reached.pos[0]=3;
+assert.equal(dip.standardGlyphPool(reached,titleBooks).join(''),'甲乙');
+assert.equal(dip.pendingBookTitles(reached,titleBooks).join(','),'甲乙');
+reached.unlocked.push(1);
+assert.equal(dip.pendingBookTitles(reached,titleBooks).join(','),'甲丙');
+assert.equal(dip.standardGlyphPool(reached,titleBooks).join(''),'丙甲');
+reached.unlocked.push(2);
+assert.equal(dip.pendingBookTitles(reached,titleBooks).length,0);
+assert.equal(dip.standardGlyphPool(reached,titleBooks).join(''),'丙戊');
+const actualReached={unlocked:[0],pos:[dip.books[0].lines.length,0,0]};
+assert.equal(dip.pendingBookTitles(actualReached,dip.books).includes('系統日記'),true);
+assert.equal([... '系統日記'].every(c=>dip.standardGlyphPool(actualReached,dip.books).includes(c)),true);
+assert.equal(dip.pendingBookTitles({unlocked:[0],pos:[1,0,0]},dip.books).includes('系統日記'),false);
 const dipInk=dip.s.inks.universal;
 for(let i=1;i<5;i++){const r=dip.tapDipPen(dip.s,dipBooks,()=>.99);assert.equal(r.taps,i);assert.equal(r.glyph,null)}
-assert.equal(dip.s.total,0);
+assert.equal(dip.s.total,0);assert.equal(dip.s.inks.quill,1);assert.equal(dip.s.inks.universal,dipInk);
 assert.equal(dip.tapDipPen(dip.s,dipBooks,()=>.99).glyph,'丙');
 assert.equal(dip.s.inv.丙,1);assert.equal(dip.s.dipGlyphs.丙,1);assert.equal(dip.s.dipClicks,0);
-assert.equal(dip.s.inks.universal,dipInk);
+assert.equal(dip.s.inks.universal,dipInk);assert.equal(dip.s.inks.quill,0);
 assert.equal(dip.bookRules.unlock(dip.s,dipBooks,dip.counts).length,0);
 dip.awardGlyph(dip.s,'丙',1);
 assert.equal(dip.bookRules.unlock(dip.s,dipBooks,dip.counts).join(','),'1');
@@ -48,6 +70,15 @@ assert.equal(dip.bookRules.exchange(dip.s,'甲'),true);
 assert.equal(dip.s.inv.甲,2);assert.equal(dip.s.dipGlyphs.甲,1);
 dip.s.pen='brush';const dipBefore=JSON.stringify(dip.s);
 assert.equal(dip.tapDipPen(dip.s,dipBooks),null);assert.equal(JSON.stringify(dip.s),dipBefore);
+// Universal fallback is charged only upon completing the fifth tap; no stock means no mutation.
+const fallbackDip={pen:'dip',unlocked:[0],dipClicks:4,inv:{},invOrder:{},invSeq:0,total:0,inks:{universal:1,quill:0},inkItems:[{id:'dip-test-universal',type:'universal',amount:1,location:'desk'}]};
+assert.equal(dip.tapDipPen(fallbackDip,dipBooks,()=>0).glyph,'甲');
+assert.equal(fallbackDip.inks.universal,0);
+assert.equal(fallbackDip.total,1);
+const dryBefore=JSON.stringify(fallbackDip);
+assert.equal(dip.tapDipPen(fallbackDip,dipBooks),null);assert.equal(JSON.stringify(fallbackDip),dryBefore);
+fallbackDip.dipClicks=4;const partialBefore=JSON.stringify(fallbackDip);
+assert.equal(dip.tapDipPen(fallbackDip,dipBooks),null);assert.equal(JSON.stringify(fallbackDip),partialBefore);
 const dipSaved=bootState({points:20,pen:'dip',dipClicks:4,inv:{甲:2},dipGlyphs:{甲:1},unlocked:[0],pos:[1,0,0]});
 assert.equal(dipSaved.s.pen,'dip');assert.equal(dipSaved.s.dipClicks,4);assert.equal(dipSaved.s.dipGlyphs.甲,1);
 
