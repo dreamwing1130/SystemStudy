@@ -12,7 +12,7 @@ const {createSceneManager}=await import('../src/world/scene/scene-manager.mjs');
 const {sceneDefinitions}=await import('../src/data/scene-definitions.mjs');
 const {cameraFrame}=await import('../src/engine/camera.mjs');
 const {createRenderer}=await import('../src/engine/renderer.mjs');
-const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save/save-schema.js')+'\n'+read('src/gameplay/economy/ink-rules.js')+'\n'+read('src/gameplay/books/book-rules.js')+'\n'+read('src/core/save/save-scheduler.js')+'\n'+read('src/core/state.js');
+const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save/save-schema.js')+'\n'+read('src/gameplay/economy/ink-rules.js')+'\n'+read('src/gameplay/books/book-rules.js')+'\n'+read('src/core/save/save-scheduler.js')+'\n'+read('src/data/books.js')+'\n'+read('src/core/state-defaults.js')+'\n'+read('src/core/save/local-save.js')+'\n'+read('src/core/state.js')+'\n'+read('src/gameplay/economy/ink-runtime.js')+'\n'+read('src/ui/ink-inventory.js')+'\n'+read('src/gameplay/books/book-progress.js')+'\n'+read('src/ui/save-management.js');
 const catalogSrc=read('src/features/furniture/catalog.js');
 const dom={getElementById:()=>null};
 function bootState(saved){
@@ -82,7 +82,7 @@ assert.equal(fresh.inkTotal(),100);
 const furniture=[{name:'書櫃',x:10}];
 const worldState={room:'study',spaceSigned:true,storeCart:{},points:20,inks:{ballpoint:0,fountain:0,quill:0,brush:0,typewriter:0,universal:100}};
 const world=vm.createContext({s:worldState,furniture,GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{},keys:new Set(),jx:0,jy:0,pointer:null,near:null,px:150,py:200,finishGridStep:()=>{},resetMovementInput:()=>{},safeSpawn:()=>true,save:()=>{},syncRoomMenu:()=>{},document:dom});
-vm.runInContext(catalogSrc+'\n'+read('src/world/scene/scene-furniture.js')+'\n'+read('src/world/shop-world.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
+vm.runInContext(catalogSrc+'\n'+read('src/world/scene/scene-furniture.js')+'\n'+read('src/features/shop/catalog.js')+'\n'+read('src/features/shop/purchase.js')+'\n'+read('src/world/scene/stationery-scene.js')+'\n'+read('src/features/shop/shop-ui.js')+'\nglobalThis.testApi={setSpaceRoom,stationeryFurniture,stationeryCartTotal,stationeryCatalog,commitStorePurchase};',world);
 world.createSceneManager=createSceneManager;world.sceneDefinitions=sceneDefinitions;vm.runInContext('installSceneManager(createSceneManager,sceneDefinitions)',world);
 const w=world.testApi;
 assert.equal(w.stationeryCatalog.length,11);
@@ -93,7 +93,7 @@ w.setSpaceRoom('study');assert.equal(worldState.room,'study');assert.equal(furni
 assert.equal(furniture[0].name,'書櫃');assert.equal(world.furniture,furniture);
 // Mixed purchase is all-or-nothing, including points, cart and serial.
 const purchaseContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console,furniture:[],GRID:11,floor:{x:62,y:100,cols:16,rows:16},wall:{cols:16},bounds:{}});
-vm.runInContext(stateSrc+'\n'+catalogSrc+'\n'+read('src/world/scene/scene-furniture.js')+'\n'+read('src/world/shop-world.js')+'\nglobalThis.api={s,commitStorePurchase,inkTotal};',purchaseContext);
+vm.runInContext(stateSrc+'\n'+catalogSrc+'\n'+read('src/world/scene/scene-furniture.js')+'\n'+read('src/features/shop/catalog.js')+'\n'+read('src/features/shop/purchase.js')+'\n'+read('src/world/scene/stationery-scene.js')+'\n'+read('src/features/shop/shop-ui.js')+'\nglobalThis.api={s,commitStorePurchase,inkTotal};',purchaseContext);
 purchaseContext.createGameStore=createGameStore;vm.runInContext('installGameStore(createGameStore)',purchaseContext);
 const p=purchaseContext.api;
 p.s.points=100;p.s.storeCart={'refill-brush':1,'toy-duck-001':1};
@@ -158,10 +158,10 @@ assert.match(html,/id="notebook-pen"/);
 assert.match(html,/id="ink-inventory"/);
 assert.match(html,/Beta \d+\.\d+\.\d+/);assert.match(read('src/ui/development-log.js'),/Beta 0\.1\.0/);
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
-assert.ok(scripts.includes('src/world/shop-world.js'));
+assert.ok(scripts.includes('src/world/scene/stationery-scene.js'));
 for(const p of scripts)assert.ok(fs.existsSync(path.join(root,p)),p);
-assert.ok(scripts.indexOf('src/world/shop-world.js')>scripts.indexOf('src/world/movement.js'));
-assert.ok(scripts.indexOf('src/world/shop-world.js')<scripts.indexOf('src/ui/dialogs.js'));
+assert.ok(scripts.indexOf('src/world/scene/stationery-scene.js')>scripts.indexOf('src/world/movement.js'));
+assert.ok(scripts.indexOf('src/world/scene/stationery-scene.js')<scripts.indexOf('src/ui/dialogs.js'));
 console.log('OK: legacy save, six inks, refund sources, stationery scene, catalog, HTML wiring');
 
 // Save errors must be observable and corrupt primary data must never be overwritten automatically.

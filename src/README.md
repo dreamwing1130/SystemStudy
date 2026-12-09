@@ -1,15 +1,23 @@
 # Source layout · Beta 0.25.17
 
-No build step. Source paths were grouped without changing runtime behavior. Save helpers live in `core/save/`, pen modes in `gameplay/pens/`, book rules and views in `gameplay/books/`, ink rules in `gameplay/economy/`, scene management in `world/scene/`, drawing in `world/render/`, and input in `ui/input/`. Mixed-responsibility files will be separated in the next stage; their execution order remains unchanged. Classic scripts still have an explicit dependency order in index.html; bootstrap runs last. Do not reorder scripts independently.
+No build step. The source tree groups existing features by responsibility. Classic scripts retain explicit dependency order in index.html; main.mjs starts the game after all registrations. Do not reorder scripts independently.
 
 | Area | Modules and ownership |
 |---|---|
-| Core | state.js: compatibility facade and live state; save-schema.js: versioned validation; save-recovery.js: validated replacement and archive; bootstrap.js: single startup; settings-audio.js: settings and audio |
-| Gameplay | ink-rules.js / book-rules.js: explicit-state transactions; glyph-rules.js: shared glyph rewards and sampling; ballpoint.js, fountain.js, quill.js, brush.js, typewriter.js: five pen modes; pen-state-rules.js: DOM-free board lifecycle for fountain/quill/brush; other-pens.js: shared pen controller and view; economy-books.js: book/notebook view and orchestration |
-| Furniture | features/furniture/catalog.js: stable definitions; stack-rules.js / container-rules.js: capacity and transfer rules; box-state.js: cardboard container transactions |
-| World | room-state.js: transient room/input state; scene-furniture.js: one live collection per room; furniture.js: furniture instantiation and compatibility persistence; furniture-geometry.js: cached collision masks; surface-world.js / box-world.js: attachments and ground projections; deployment-world.js: staged placement; shop-world.js: scene switching and shop economy; assets.js / render.js: assets and cached room background; movement.js: movement loop |
-| UI | pointer-sessions.js: pointer lifecycle and cancellation; controls.js: keyboard and joystick; dialogs.js: dialog navigation; box-inventory.js, surface-ui.js, deployment-ui.js, furniture-catalog.js: editor views |
-| Tests | ink-shop-smoke.cjs / container-rules.cjs: Node regression; shop-browser.cjs: Chromium acceptance |
+| Core | state-defaults.js: new game defaults and DOM lookup; state.js: loaded state and GameStore compatibility facade; save/: validation, local persistence, recovery and scheduler; bootstrap.js: single startup; settings.js: settings storage |
+| Data | books.js: built-in book text; art-manifest.js: art metadata; scene-definitions.mjs: scene definitions |
+| Engine | camera.mjs and renderer.mjs: projection and backend contract; audio.js: shared synthesized sound and music playback settings |
+| Pens | gameplay/pens/: five pen modes; glyph-rules.js: shared rewards and sampling; pen-state-rules.js: board lifecycle; other-pens.js: shared pen controller; pen-view.js: common board view; pen-pointer.js: drag lifecycle |
+| Books | gameplay/books/: book-rules.js, book-progress.js, book-ui.js, notebook.js |
+| Economy | gameplay/economy/: ink-rules.js and ink-runtime.js, glyph-ui.js, economy-view.js (shared render orchestration) |
+| Furniture | features/furniture/: catalog, stack and container rules, box state |
+| Shop | features/shop/: product catalog, purchase/cart commands and shop UI; world/scene/stationery-scene.js owns room layout and transitions |
+| Onboarding | features/onboarding/intro.js: introduction and space agreement |
+| World | room-state.js: transient room/input state; scene/: scene manager, stationery scene and live furniture collections; furniture.js and furniture-geometry.js: furniture and collision; surface-world.js / box-world.js: attachments and ground projections; deployment-world.js: staged placement; assets.js: image cache; render/: furniture/player drawing, room background cache and scene render coordinator; movement.js: movement loop |
+| UI | input/: keyboard, touch and pointer sessions; menu.js: menu and folder navigation; dialogs.js: dialog navigation; save-management.js: save import/export and recovery UI; ink-inventory.js: ink status and inventory rendering; box-inventory.js, surface-ui.js, deployment-ui.js, furniture-catalog.js: editor views |
+| Tests | ink-shop-smoke.cjs / container-rules.cjs: Node regression; notebook-transaction.cjs and pen-state-rules.cjs: gameplay regression; shop-browser.cjs: Chromium acceptance |
+
+Stage 2 separates mixed-responsibility files while retaining gameplay and legacy global interfaces. The boundaries are practical file ownership, not a guarantee that every dependency is isolated or every function is pure.
 
 Future feature stubs grocery/catalog.js and social/service.js are not active. Preserve stable IDs, save keys, and all protected novel documents. New code should accept explicit state and return transaction results; never write progress from purely presentational functions. Legacy global wrappers remain during migration. Deployment and containers must validate before committing. No changes to existing prices or rewards are implied by refactoring.
 

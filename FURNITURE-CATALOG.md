@@ -17,7 +17,7 @@
 ## 開發入口
 
 - [家具資料、尺寸、狀態及美術基準](src/features/furniture/catalog.js)
-- [現有家具繪製程式](src/world/render/render.js)
+- [現有家具繪製程式](src/world/render/furniture-drawing.js)
 - [開發協作紀錄](docs/development-collaboration.md)
 
 新增素材前先查唯一 ID、現有造型與變體；優先重用。新增或修改後更新資料目錄、素材路徑、預覽、實際提交時間與驗收狀態。尚未建立實際素材預覽圖鑑，不將規劃項目視為已完成。
