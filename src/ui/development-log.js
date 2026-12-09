@@ -1,5 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
+"<article class=\"log-entry\"><h3>Beta 0.25.23｜書籍章節獎勵</h3><small>2026/12/09 16:59:19（UTC+8）</small><p>《系統日記》依章節排列，顯示閱讀章名及當前章節書寫進度；每完成一章額外獲得 500 積分，與完頁及完本獎勵累加。既有分頁與存檔進度不變，已完成章節不追溯補發。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.22｜書籍完本獎勵</h3><small>2026/12/09 16:35:03（UTC+8）</small><p>完本獎勵從 10 提升為 1,000 積分，保留每字 1 積分、每頁 50 積分及解鎖 5 積分；最後一頁與完本獎勵累加，已完成的書籍不追溯補發。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.21｜書籍完頁獎勵</h3><small>2026/12/09 13:39:47（UTC+8）</small><p>每完成一個正文頁面額外獲得 50 積分，保留每字 1 積分及完本 10 積分；閱讀及重複翻頁不發放獎勵。自由筆記本維持原規則。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.20｜系統日記正式正文</h3><small>2026/12/09 13:35:07（UTC+8）</small><p>收錄第一章〈日記的開始〉及第二章〈我的書房〉，保留原文、標點及段落，自動分割書寫單位與閱讀頁面。僅替換舊測試日記進度，保留其他存檔資料。</p></article>",
