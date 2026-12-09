@@ -24,6 +24,14 @@ const bookRules=(()=>{
    if(state.selected===index&&!tutorial)return false;
    state.selected=index;if(tutorial)state.shelfTutorialDone=true;return true;
  }
- return {has,writeLine,exchange,unlock,select};
+ // Only written content is readable. Fixed page boundaries do not change with viewport size.
+ function pageData(book,progress,page=-1){
+   const starts=book.pageStarts||Array.from({length:Math.max(1,Math.ceil(book.lines.length/8))},(_,i)=>i*8);
+   const written=starts.filter(start=>start===0||start<progress);
+   const index=page<0?written.length-1:Math.max(0,Math.min(page,written.length-1));
+   const start=written[index],end=Math.min(progress,starts[index+1]??book.lines.length);
+   return {index,pages:written.length,text:book.lines.slice(start,end).join(book.joiner??'\n')};
+ }
+ return {has,writeLine,exchange,unlock,select,pageData};
 })();
 if(typeof module!=='undefined')module.exports=bookRules;
