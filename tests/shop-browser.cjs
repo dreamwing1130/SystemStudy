@@ -342,6 +342,25 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.evaluate(()=>{setSpaceRoom('stationery');setSpaceRoom('study')});
    assert.equal(await page.evaluate(()=>sceneManager.current==='study'&&sceneManager.definition('study').cols===16&&furniture===sceneFurniture.get('study')&&!collision(px,py)),true);
    assert.deepEqual(errors,[],'Uncaught browser errors');
+   // A real high-DPR mobile viewport must use native backing pixels by default.
+   const mobile=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+   const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
+   await mobile.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+   await mobile.waitForFunction(()=>gameBootstrap.started);
+   const checkNative=async()=>{assert.equal(await mobile.evaluate(()=>{draw();return settings.quality==='native'&&canvas.width===Math.round(room.clientWidth*devicePixelRatio)&&canvas.height===Math.round(room.clientHeight*devicePixelRatio)&&devicePixelRatio===3}),true)};
+   await checkNative();
+   await mobile.evaluate(()=>localStorage.setItem('system-settings-v1',JSON.stringify({quality:'standard',sfx:25})));
+   await mobile.reload({waitUntil:'load'});await mobile.waitForFunction(()=>gameBootstrap.started);await checkNative();
+   assert.equal(await mobile.evaluate(()=>settings.sfx),25);
+   await mobile.evaluate(()=>{settings.quality='standard';saveSettings()});
+   await mobile.reload({waitUntil:'load'});await mobile.waitForFunction(()=>gameBootstrap.started);
+   assert.equal(await mobile.evaluate(()=>{draw();return settings.quality==='standard'&&canvas.width===Math.round(room.clientWidth*1.5)}),true);
+   await mobile.evaluate(()=>{settings.quality='eco';saveSettings()});
+   await mobile.reload({waitUntil:'load'});await mobile.waitForFunction(()=>gameBootstrap.started);
+   assert.equal(await mobile.evaluate(()=>{draw();return settings.quality==='eco'&&canvas.width===room.clientWidth}),true);
+   assert.deepEqual(mobileErrors,[],'Uncaught high-DPR mobile browser errors');
+   await mobile.close();
+
    console.log('OK: browser loaded, signed save migrated, door, shelf, basket, purchase, exit and no page exceptions');
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1});

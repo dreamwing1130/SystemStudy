@@ -1,5 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
+"<article class=\"log-entry\"><h3>Beta 0.25.19｜原生畫質預設</h3><small>2026/12/09 13:25:56（UTC+8）</small><p>預設使用裝置原生像素倍率，舊標準畫質設定升級一次；保留省電、標準及高畫質選項，新增高 DPI 手機畫布驗收。不改變場景縮放及玩法。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.18｜工程架構整理</h3><small>2026/12/09 10:54:14（UTC+8）</small><p>集中存檔、書籍、筆具、資源、商店、場景、繪圖與操作程式，拆分七個混合職責檔案並移除廢棄函式與空白預留模組。保留既有玩法、數值及存檔格式；未新增線上功能。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.17｜筆具操作交易化</h3><small>2026/12/08 23:25（UTC+8）</small><p>統一五種筆具主要操作、書籍選擇及筆記本編輯的狀態交易，保留原有玩法數值。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.16｜筆記本交易與筆具狀態模組化</h3><small>2026/12/08 13:27（UTC+8）</small><p>自由筆記本寫入改由 GameStore 一次扣除墨水、記錄正文及發放積分；每日資料更新與筆具初始化分離。鋼筆、羽毛筆、毛筆盤面管理抽為明確狀態規則，切換筆具進入交易通知；新增筆記本重新載入及三種盤面回歸測試。未改動玩法及價格。</p></article>",
