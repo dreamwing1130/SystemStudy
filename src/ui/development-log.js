@@ -1,5 +1,6 @@
 // Historical release text is retained verbatim, separate from the game shell.
 const developmentLog=[
+"<article class=\"log-entry\"><h3>Beta 0.25.25｜沾水筆</h3><small>2026/12/09 19:04:18（UTC+8）</small><p>新增第六種字材收集工具：點擊墨水瓶五次獲得一個隨機字材，使用所有已解鎖書籍的完整字池。免費點擊、保留進度，沾水筆字材可正常書寫及兌換，但不參與自動書名合成。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.24｜書籍章節目錄</h3><small>2026/12/09 17:06:46（UTC+8）</small><p>第二章解鎖後自動出現可展開的章節目錄，顯示已解鎖章節、書寫狀態及起始頁碼。點選可跳至章節首頁，尚未書寫的正文仍不顯示，不變更書寫進度或積分。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.23｜書籍章節獎勵</h3><small>2026/12/09 16:59:19（UTC+8）</small><p>《系統日記》依章節排列，顯示閱讀章名及當前章節書寫進度；每完成一章額外獲得 500 積分，與完頁及完本獎勵累加。既有分頁與存檔進度不變，已完成章節不追溯補發。</p></article>",
 "<article class=\"log-entry\"><h3>Beta 0.25.22｜書籍完本獎勵</h3><small>2026/12/09 16:35:03（UTC+8）</small><p>完本獎勵從 10 提升為 1,000 積分，保留每字 1 積分、每頁 50 積分及解鎖 5 積分；最後一頁與完本獎勵累加，已完成的書籍不追溯補發。</p></article>",

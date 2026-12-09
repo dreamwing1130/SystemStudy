@@ -25,6 +25,32 @@ function bootState(saved){
 const penContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console});
 vm.runInContext(stateSrc+'\n'+read('src/gameplay/pens/glyph-rules.js')+'\n'+read('src/gameplay/pens/ballpoint.js')+'\nglobalThis.api={s,collectTypingGlyphs,discardMahjong,claimMahjong,winMahjong,toggleMahjongOption,restartMahjong};',penContext);
 const pen=penContext.api;
+const dipContext=vm.createContext({document:dom,localStorage:{getItem:()=>null,setItem:()=>{}},console});
+vm.runInContext(stateSrc+'\n'+read('src/gameplay/pens/glyph-rules.js')+'\n'+read('src/gameplay/pens/dip.js')+'\nglobalThis.api={s,dipPool,tapDipPen,awardGlyph,bookRules,counts};',dipContext);
+const dip=dipContext.api, dipBooks=[{name:'甲',lines:['乙','丙']},{name:'丙',lines:['丁']},{name:'戊',lines:['己']}];
+dip.s.pen='dip';dip.s.unlocked=[0];dip.s.pos=[1,0,0];
+assert.equal(dip.dipPool(dip.s,dipBooks).join(''),'甲乙丙');
+const dipInk=dip.s.inks.universal;
+for(let i=1;i<5;i++){const r=dip.tapDipPen(dip.s,dipBooks,()=>.99);assert.equal(r.taps,i);assert.equal(r.glyph,null)}
+assert.equal(dip.s.total,0);
+assert.equal(dip.tapDipPen(dip.s,dipBooks,()=>.99).glyph,'丙');
+assert.equal(dip.s.inv.丙,1);assert.equal(dip.s.dipGlyphs.丙,1);assert.equal(dip.s.dipClicks,0);
+assert.equal(dip.s.inks.universal,dipInk);
+assert.equal(dip.bookRules.unlock(dip.s,dipBooks,dip.counts).length,0);
+dip.awardGlyph(dip.s,'丙',1);
+assert.equal(dip.bookRules.unlock(dip.s,dipBooks,dip.counts).join(','),'1');
+assert.equal(dip.dipPool(dip.s,dipBooks).join(''),'甲乙丙丁');
+dip.s.selected=0;dip.s.pos[0]=1;
+assert.ok(dip.bookRules.writeLine(dip.s,dipBooks,dip.counts));
+assert.equal(dip.s.inv.丙,1);assert.equal(dip.s.dipGlyphs.丙,undefined);
+dip.s.inv.甲=7;dip.s.dipGlyphs.甲=6;
+assert.equal(dip.bookRules.exchange(dip.s,'甲'),true);
+assert.equal(dip.s.inv.甲,2);assert.equal(dip.s.dipGlyphs.甲,1);
+dip.s.pen='brush';const dipBefore=JSON.stringify(dip.s);
+assert.equal(dip.tapDipPen(dip.s,dipBooks),null);assert.equal(JSON.stringify(dip.s),dipBefore);
+const dipSaved=bootState({points:20,pen:'dip',dipClicks:4,inv:{甲:2},dipGlyphs:{甲:1},unlocked:[0],pos:[1,0,0]});
+assert.equal(dipSaved.s.pen,'dip');assert.equal(dipSaved.s.dipClicks,4);assert.equal(dipSaved.s.dipGlyphs.甲,1);
+
 assert.equal(pen.collectTypingGlyphs(pen.s,['天','地']).join(','),'天,地');
 assert.equal(pen.s.inks.universal,98);
 assert.equal(pen.s.inv['天'],1);

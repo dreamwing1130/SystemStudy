@@ -10,6 +10,7 @@ const helpers={
 };
 const game={pen:'ballpoint'};
 assert.equal(rules.supports('fountain'),true);
+assert.equal(rules.supports('dip'),true);
 assert.equal(rules.supports('unknown'),false);
 assert.equal(rules.select(game,'unknown'),false);
 assert.equal(game.pen,'ballpoint');
