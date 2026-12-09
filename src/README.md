@@ -4,7 +4,7 @@ No build step. The source tree groups existing features by responsibility. Class
 
 | Area | Modules and ownership |
 |---|---|
-| Core | state-defaults.js: new game defaults and DOM lookup; state.js: loaded state and GameStore compatibility facade; save/: validation, local persistence, recovery and scheduler; bootstrap.js: single startup; settings.js: settings storage |
+| Core | state.js: new-game defaults, DOM lookup, loaded state and GameStore compatibility facade; save/: validation, local persistence, recovery and scheduler; bootstrap.js: single startup; settings.js: settings storage |
 | Data | books.js: built-in book text; art-manifest.js: art metadata; scene-definitions.mjs: scene definitions |
 | Engine | camera.mjs and renderer.mjs: projection and backend contract; audio.js: shared synthesized sound and music playback settings |
 | Pens | gameplay/pens/: five pen modes; glyph-rules.js: shared rewards and sampling; pen-state-rules.js: board lifecycle; other-pens.js: shared pen controller; pen-view.js: common board view; pen-pointer.js: drag lifecycle |
@@ -17,9 +17,9 @@ No build step. The source tree groups existing features by responsibility. Class
 | UI | input/: keyboard, touch and pointer sessions; menu.js: menu and folder navigation; dialogs.js: dialog navigation; save-management.js: save import/export and recovery UI; ink-inventory.js: ink status and inventory rendering; box-inventory.js, surface-ui.js, deployment-ui.js, furniture-catalog.js: editor views |
 | Tests | ink-shop-smoke.cjs / container-rules.cjs: Node regression; notebook-transaction.cjs and pen-state-rules.cjs: gameplay regression; shop-browser.cjs: Chromium acceptance |
 
-Stage 2 separates mixed-responsibility files while retaining gameplay and legacy global interfaces. The boundaries are practical file ownership, not a guarantee that every dependency is isolated or every function is pure.
+Stage 2 separates mixed-responsibility files while retaining gameplay and legacy global interfaces. Stage 3 consolidates state defaults, save download code, ink labels, pen presentation and brush-specific operations; removes obsolete wrappers and unused placeholder modules. The boundaries are practical file ownership, not a guarantee that every dependency is isolated or every function is pure.
 
-Future feature stubs grocery/catalog.js and social/service.js are not active. Preserve stable IDs, save keys, and all protected novel documents. New code should accept explicit state and return transaction results; never write progress from purely presentational functions. Legacy global wrappers remain during migration. Deployment and containers must validate before committing. No changes to existing prices or rewards are implied by refactoring.
+Future grocery and social features have no runtime files until implementation is needed. Preserve stable IDs, save keys, and all protected novel documents. New code should accept explicit state and return transaction results; never write progress from purely presentational functions. Legacy global wrappers remain during migration. Deployment and containers must validate before committing. No changes to existing prices or rewards are implied by refactoring.
 
 Run `node tests/ink-shop-smoke.cjs` and the existing browser workflow. Run `node tests/notebook-transaction.cjs` and `node tests/pen-state-rules.cjs` for persistent notebook transactions and explicit pen board state. CI is not equivalent to device performance or mobile acceptance.
 

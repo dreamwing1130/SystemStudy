@@ -6,7 +6,7 @@ function refreshInkUI(){
  if(inventory&&$('bag-dialog')?.open){
    if(typeof refreshBoxUI==='function')refreshBoxUI();
    inventory.replaceChildren();
-   const labels={ballpoint:'原子筆替芯',fountain:'鋼筆墨水管',quill:'羽毛筆玻璃墨水瓶',brush:'毛筆墨條',typewriter:'打字機色帶',universal:'萬能墨水'};
+   const labels={...inkLabels,quill:'羽毛筆玻璃墨水瓶'};
    for(const type of INK_TYPES){
      const line=document.createElement('div');line.className='ink-inventory-row';
      const name=document.createElement('span');name.textContent=labels[type];

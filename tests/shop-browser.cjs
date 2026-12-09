@@ -337,7 +337,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    assert.equal(await page.evaluate(()=>{const view={x:bounds.left,y:wall.y,w:8,h:8};drawRoomLayer(false,32,view);const old=roomChunks?.entries.values().next().value?.layer;if(!old)return false;drawRoomLayer(false,32,{...view,x:bounds.left+80});const released=old.width===0&&old.height===0;releaseRoomChunks();draw();return released&&roomChunks===null}),true);
    // Real module entry must install one store, scene manager and renderer.
    assert.equal(await page.evaluate(()=>gameBootstrap.started&&!!gameStore&&!!sceneManager&&!!worldRenderer),true);
-   assert.equal(await page.evaluate(()=>{const events=[],off=gameStore.subscribe(e=>events.push(e));const before=gameStore.revision;mutateGame('test.reject',['points'],()=>false);const rejected=gameStore.revision===before;award('測',1);off();return rejected&&events.length===1&&events[0].label==='glyph.award'&&events[0].domains.includes('glyphs')}),true);
+   assert.equal(await page.evaluate(()=>{const events=[],off=gameStore.subscribe(e=>events.push(e));const before=gameStore.revision;mutateGame('test.reject',['points'],()=>false);const rejected=gameStore.revision===before;mutateGame('glyph.award',['glyphs'],state=>awardGlyph(state,'測',1));off();return rejected&&events.length===1&&events[0].label==='glyph.award'&&events[0].domains.includes('glyphs')}),true);
    assert.equal(await page.evaluate(()=>{const before=JSON.stringify(s);draw();return JSON.stringify(s)===before}),true);
    await page.evaluate(()=>{setSpaceRoom('stationery');setSpaceRoom('study')});
    assert.equal(await page.evaluate(()=>sceneManager.current==='study'&&sceneManager.definition('study').cols===16&&furniture===sceneFurniture.get('study')&&!collision(px,py)),true);

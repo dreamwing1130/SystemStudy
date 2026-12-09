@@ -1,6 +1,9 @@
+function downloadSaveText(raw,filename){
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function exportLocalSave(original=false){
  const raw=original?saveHealth.original:JSON.stringify(s,null,2);if(raw===null)return;
- const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=original?'systemstudy-original-save.json':'systemstudy-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ downloadSaveText(raw,original?'systemstudy-original-save.json':'systemstudy-save.json');
 }
 if($('save-export'))$('save-export').onclick=()=>exportLocalSave();
 if($('save-original'))$('save-original').onclick=()=>{if(saveHealth.original!==null)exportLocalSave(true);else if(saveHealth.lastGood!==null){saveHealth.original=saveHealth.lastGood;exportLocalSave(true)}};
@@ -29,7 +32,7 @@ function restorePreviousSave(){
 function exportBeforeImport(){
  let raw;try{raw=localStorage.getItem(SAVE_KEY+'-before-import')}catch(e){recoveryMessage('無法讀取復原前備份。');return}
  if(raw===null){recoveryMessage('目前沒有復原前備份。');return}
- const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='systemstudy-before-import.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ downloadSaveText(raw,'systemstudy-before-import.json');
 }
 for(const id of ['save-import','save-import-settings'])if($(id))$(id).onclick=()=>$('save-import-file').click();
 if($('save-import-file'))$('save-import-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>10*1024*1024)throw Error('檔案過大');replaceLocalSave(await file.text())}catch(err){recoveryMessage('讀取存檔失敗：'+err.message)}};

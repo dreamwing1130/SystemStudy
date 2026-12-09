@@ -12,13 +12,13 @@ const {createSceneManager}=await import('../src/world/scene/scene-manager.mjs');
 const {sceneDefinitions}=await import('../src/data/scene-definitions.mjs');
 const {cameraFrame}=await import('../src/engine/camera.mjs');
 const {createRenderer}=await import('../src/engine/renderer.mjs');
-const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save/save-schema.js')+'\n'+read('src/gameplay/economy/ink-rules.js')+'\n'+read('src/gameplay/books/book-rules.js')+'\n'+read('src/core/save/save-scheduler.js')+'\n'+read('src/data/books.js')+'\n'+read('src/core/state-defaults.js')+'\n'+read('src/core/save/local-save.js')+'\n'+read('src/core/state.js')+'\n'+read('src/gameplay/economy/ink-runtime.js')+'\n'+read('src/ui/ink-inventory.js')+'\n'+read('src/gameplay/books/book-progress.js')+'\n'+read('src/ui/save-management.js');
+const stateSrc=read('src/features/furniture/stack-rules.js')+'\n'+read('src/core/save/save-schema.js')+'\n'+read('src/gameplay/economy/ink-rules.js')+'\n'+read('src/gameplay/books/book-rules.js')+'\n'+read('src/core/save/save-scheduler.js')+'\n'+read('src/data/books.js')+'\n'+read('src/core/save/local-save.js')+'\n'+read('src/core/state.js')+'\n'+read('src/gameplay/economy/ink-runtime.js')+'\n'+read('src/ui/ink-inventory.js')+'\n'+read('src/gameplay/books/book-progress.js')+'\n'+read('src/ui/save-management.js');
 const catalogSrc=read('src/features/furniture/catalog.js');
 const dom={getElementById:()=>null};
 function bootState(saved){
   const storage=new Map(saved?[['system-beta-01',JSON.stringify(saved)]]:[]);
   const context=vm.createContext({document:dom,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},console});
-  vm.runInContext(stateSrc+'\nglobalThis.testApi={s,inkAvailable,inkTotal,inkTake,inkSpend,inkGrant,inkRefundSources,inkSummary};',context);
+  vm.runInContext(stateSrc+'\nglobalThis.testApi={s,inkAvailable,inkTotal,inkTake,inkSpend,inkGrant,refundInkState,inkSummary};',context);
   return context.testApi;
 }
 // Compound pen commands use actual ink rules and reject stale boards.
@@ -68,7 +68,7 @@ assert.equal(a.inkAvailable('brush'),76);
 const sources=a.inkTake('brush',5);
 assert.equal(sources.join(','),'brush,brush,brush,universal,universal');
 assert.equal(a.s.inks.brush,0);assert.equal(a.s.inks.universal,71);
-a.inkRefundSources(sources);
+a.refundInkState(a.s,sources);
 assert.equal(a.s.inks.brush,3);assert.equal(a.s.inks.universal,73);
 assert.equal(a.inkSpend('typewriter',74),false);
 assert.equal(a.s.inks.universal,73);

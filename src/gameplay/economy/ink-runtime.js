@@ -26,5 +26,4 @@ function refundInkState(state,sources){
  for(const k of sources){if(!INK_TYPES.includes(k))continue;let q=state.inkItems.find(i=>i.type===k&&i.amount<50);if(!q){q={id:'ink-'+(++state.inkSerial),type:k,amount:0,location:'bag',bag:[1,2]};if(!inkPlace([...state.inkItems,...state.ownedFurniture],q))q.location='legacy';state.inkItems.push(q);if(state.emptyInkPending?.[k]>0)state.emptyInkPending[k]--}q.amount++}
  inkRules.sync(state);return true;
 }
-function inkRefundSources(sources){mutateGame('ink.refund',['ink','inventory'],state=>refundInkState(state,sources));refreshInkUI()}
 function inkSummary(){const n=inkRules.totals(s);return '萬能 '+n.universal+' / 總 '+Object.values(n).reduce((a,b)=>a+b,0)}
