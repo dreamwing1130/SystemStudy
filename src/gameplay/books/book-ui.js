@@ -3,7 +3,7 @@ function updateBookList(){
  const key=s.unlocked.join(',')+'|'+s.spaceSigned;
  if(economyViewCache.shelf!==key){
    economyViewCache.shelf=key;
-   $('books').replaceChildren();for(let i of s.unlocked){let b=document.createElement('button');b.textContent=books[i].name;b.className=i===s.selected?'selected':'';b.onclick=()=>{bookPage=-1;mutateGame('book.select',['books','tutorial'],state=>bookRules.select(state,i,active===panel&&shelfMode),{persistence:'immediate'});render();if(active===panel&&shelfMode){history.pushState({studyModal:true,book:true},'');showBook(true)}};$('books').append(b)}if(s.spaceSigned){const n=document.createElement('button');n.textContent='自由筆記本';n.onclick=()=>{history.pushState({studyModal:true,book:true},'');showBook(true,false,true)};$('books').append(n)}if(s.spaceSigned){const b=document.createElement('button');b.textContent='虛擬空間使用協議';b.onclick=()=>{history.pushState({studyModal:true,book:true},'');showBook(true,true)};$('books').append(b)}
+   $('books').replaceChildren();for(let i of s.unlocked){let b=document.createElement('button');b.textContent=books[i].name;b.className=i===s.selected?'selected':'';b.onclick=()=>{bookPage=-1;$('book-reward-status').textContent='';mutateGame('book.select',['books','tutorial'],state=>bookRules.select(state,i,active===panel&&shelfMode),{persistence:'immediate'});render();if(active===panel&&shelfMode){history.pushState({studyModal:true,book:true},'');showBook(true)}};$('books').append(b)}if(s.spaceSigned){const n=document.createElement('button');n.textContent='自由筆記本';n.onclick=()=>{history.pushState({studyModal:true,book:true},'');showBook(true,false,true)};$('books').append(n)}if(s.spaceSigned){const b=document.createElement('button');b.textContent='虛擬空間使用協議';b.onclick=()=>{history.pushState({studyModal:true,book:true},'');showBook(true,true)};$('books').append(b)}
  }
  for(const [j,i] of s.unlocked.entries())$('books').children[j]?.classList.toggle('selected',i===s.selected);
 }
@@ -11,7 +11,7 @@ function updateBookProgress(){
  const book=books[s.selected],pos=s.pos[s.selected],line=book.lines[pos],key=s.selected+':'+pos;
  if(economyViewCache.paper!==key){
    economyViewCache.paper=key;
-   setText('progress',`進度 ${pos} / ${book.lines.length} 行`);
+   setText('progress',`進度 ${pos} / ${book.lines.length} 行 · 每完成一頁額外 +${bookRules.PAGE_REWARD} 積分`);
    $('needed').replaceChildren();
    for(const c of Array.from(line||'').filter(c=>!/\s/.test(c))){const el=document.createElement('span');el.textContent=c;$('needed').append(el)}
  }
@@ -31,8 +31,10 @@ $('book-next').onclick=()=>{bookPage=bookRules.pageData(books[s.selected],s.pos[
 $('write').onclick=()=>{
  const result=mutateGame('book.write',['books','glyphs','points'],state=>bookRules.writeLine(state,books,counts));if(!result)return;
  bookPage=-1;
- const {earned,completed}=result;
- $('status').textContent=completed?'完本！獲得 '+earned+' 書寫積分及 10 完本積分。':'成功書寫一行，獲得 '+earned+' 積分。';
+ const {earned,completed,pageBonus}=result;
+ const message=(completed?'完本！':pageBonus?'完成一頁！':'成功書寫一行，')+'獲得 '+earned+' 書寫積分'+(pageBonus?'、'+pageBonus+' 完頁積分':'')+(completed?'及 10 完本積分':'')+'。';
+ $('status').textContent=message;
+ $('book-reward-status').textContent=message;
  render();
 };
 $('reset').onclick=()=>replaceLocalSave(JSON.stringify(fresh()),'重置試玩進度？舊資料會先封存，確認後重新載入新遊戲。');

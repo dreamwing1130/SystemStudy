@@ -275,11 +275,32 @@ assert.deepEqual(batched.emptyInkPending,{typewriter:3});
 const bookList=[{name:'甲',lines:['天地天']},{name:'地',lines:['乙']}];
 const counter=t=>Array.from(t).reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{});
 const reader={selected:0,pos:[0,0],inv:{天:1,地:5},unlocked:[0],points:20};
+// Each actual page boundary pays once, including the final (possibly short) page.
+const pageBook={name:'測試',lines:['甲','乙','丙','丁','戊'],pageStarts:[0,2,4]};
+const pageReader={selected:0,pos:[0],points:0,inv:{甲:1,乙:1,丙:1,丁:1,戊:1}};
+for(const [i,bonus] of [0,50,0,50,50].entries()){
+ const prior=pageReader.points;
+ const result=bookRules.writeLine(pageReader,[pageBook],counter);
+ assert.equal(result.pageBonus,bonus);
+ assert.equal(pageReader.points-prior,1+bonus+(i===4?10:0));
+}
+assert.equal(pageReader.points,165);
+assert.equal(bookRules.writeLine(pageReader,[pageBook],counter),null);
+assert.equal(pageReader.points,165);
+const resumed={selected:0,pos:[2],points:70,inv:{丙:1}};
+bookRules.pageData(pageBook,2,0);
+assert.equal(bookRules.writeLine(resumed,[pageBook],counter).pageBonus,0);
+assert.equal(resumed.points,71);
+const fallback={name:'普通書籍',lines:Array(9).fill('甲')};
+const fallbackReader={selected:0,pos:[7],points:0,inv:{甲:2}};
+assert.equal(bookRules.writeLine(fallbackReader,[fallback],counter).pageBonus,50);
+assert.equal(bookRules.writeLine(fallbackReader,[fallback],counter).pageBonus,50);
+assert.equal(fallbackReader.points,112);
 const beforeRead=JSON.stringify(reader);assert.equal(bookRules.writeLine(reader,bookList,counter),null);assert.equal(JSON.stringify(reader),beforeRead);
-reader.inv.天=2;assert.deepEqual(bookRules.writeLine(reader,bookList,counter),{earned:3,completed:true});
-assert.equal(reader.points,33);assert.equal(reader.inv.天,0);assert.equal(reader.inv.地,4);assert.equal(bookRules.writeLine(reader,bookList,counter),null);
-assert.deepEqual(bookRules.unlock(reader,bookList,counter),[1]);assert.equal(reader.points,38);assert.deepEqual(bookRules.unlock(reader,bookList,counter),[]);
-assert.equal(bookRules.exchange(reader,'地'),false);reader.inv.地=5;assert.equal(bookRules.exchange(reader,'地'),true);assert.equal(reader.points,39);assert.equal(reader.inv.地,0);
+reader.inv.天=2;assert.deepEqual(bookRules.writeLine(reader,bookList,counter),{earned:3,completed:true,pageCompleted:true,pageBonus:50});
+assert.equal(reader.points,83);assert.equal(reader.inv.天,0);assert.equal(reader.inv.地,4);assert.equal(bookRules.writeLine(reader,bookList,counter),null);
+assert.deepEqual(bookRules.unlock(reader,bookList,counter),[1]);assert.equal(reader.points,88);assert.deepEqual(bookRules.unlock(reader,bookList,counter),[]);
+assert.equal(bookRules.exchange(reader,'地'),false);reader.inv.地=5;assert.equal(bookRules.exchange(reader,'地'),true);assert.equal(reader.points,89);assert.equal(reader.inv.地,0);
 console.log('OK explicit-state ink and book transactions');
 
 // A room's active view aliases its sole live collection; projection updates cannot duplicate items.
